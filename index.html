@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora de Préstamos | Transparencia Financiera en Lempiras</title>
+  <meta name="description" content="Simulador de préstamos fácil, rápido y transparente en Lempiras (L.). Calcula cuota nivelada, decreciente, seguros, aportación cooperativa y tabla de amortización." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Barra Superior Minimalista -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="2" width="16" height="20" rx="3"></rect>
+            <line x1="8" y1="6" x2="16" y2="6"></line>
+            <line x1="8" y1="10" x2="8.01" y2="10"></line>
+            <line x1="12" y1="10" x2="12.01" y2="10"></line>
+            <line x1="16" y1="10" x2="16.01" y2="10"></line>
+            <line x1="8" y1="14" x2="8.01" y2="14"></line>
+            <line x1="12" y1="14" x2="12.01" y2="14"></line>
+            <line x1="16" y1="14" x2="16.01" y2="14"></line>
+            <line x1="8" y1="18" x2="8.01" y2="18"></line>
+            <line x1="12" y1="18" x2="16" y2="18"></line>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Simulador de Préstamos</h1>
+          <p class="brand-subtitle">Cálculo claro, real y sin letras pequeñas</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions no-print">
+        <button type="button" id="btnDemoCoopVsBank" class="btn btn-soft-primary btn-sm" title="Compara un préstamo sobre saldo insoluto vs. tasa plana">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M8 21H3v-5"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
+          <span>Cooperativa vs. Financiera</span>
+        </button>
+        <button type="button" id="btnReset" class="btn btn-ghost btn-sm" title="Restablecer valores por defecto">
+          Reiniciar
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-layout">
+    <!-- COLUMNA IZQUIERDA: ENTRADA DE DATOS -->
+    <section class="panel-inputs" aria-label="Configuración del préstamo">
+      <!-- APARTADO 1: SIMULADOR RÁPIDO -->
+      <div class="card">
+        <div class="card-header">
+          <span class="step-badge">1</span>
+          <div>
+            <h2 class="card-title">Datos Básicos del Préstamo</h2>
+            <p class="card-desc">Ingresa monto, plazo y tasa para conocer tu cuota al instante</p>
+          </div>
+        </div>
+
+        <!-- Monto del préstamo -->
+        <div class="form-group">
+          <div class="label-row">
+            <label for="amountInput" class="form-label">Monto a solicitar</label>
+            <div class="quick-chips no-print">
+              <button type="button" class="chip" data-amount="10000">L. 10 mil</button>
+              <button type="button" class="chip" data-amount="25000">L. 25 mil</button>
+              <button type="button" class="chip" data-amount="50000">L. 50 mil</button>
+              <button type="button" class="chip" data-amount="100000">L. 100 mil</button>
+            </div>
+          </div>
+          <div class="input-currency-wrap">
+            <span class="currency-prefix">L.</span>
+            <input
+              type="text"
+              id="amountInput"
+              inputmode="decimal"
+              class="form-control form-control-lg tabular"
+              value="50,000"
+              aria-label="Monto del préstamo en Lempiras"
+            />
+          </div>
+          <input
+            type="range"
+            id="amountSlider"
+            class="range-slider no-print"
+            min="1000"
+            max="1000000"
+            step="1000"
+            value="50000"
+            aria-label="Deslizador de monto del préstamo"
+          />
+          <div class="range-labels no-print">
+            <span>L. 1,000</span>
+            <span>L. 500,000</span>
+            <span>L. 1,000,000</span>
+          </div>
+        </div>
+
+        <!-- Plazo y Tasa en cuadrícula -->
+        <div class="grid-2">
+          <!-- Plazo -->
+          <div class="form-group">
+            <label for="termInput" class="form-label">Plazo</label>
+            <div class="input-group">
+              <input
+                type="number"
+                id="termInput"
+                class="form-control tabular"
+                min="1"
+                max="360"
+                value="24"
+              />
+              <div class="segmented-control" role="group" aria-label="Unidad de plazo">
+                <button type="button" class="seg-btn active" data-term-unit="months">Meses</button>
+                <button type="button" class="seg-btn" data-term-unit="years">Años</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tasa de Interés -->
+          <div class="form-group">
+            <label for="rateInput" class="form-label">Tasa de interés (%)</label>
+            <div class="input-group">
+              <input
+                type="number"
+                id="rateInput"
+                class="form-control tabular"
+                min="0"
+                max="200"
+                step="0.1"
+                value="18"
+              />
+              <div class="segmented-control" role="group" aria-label="Periodicidad de tasa">
+                <button type="button" class="seg-btn active" data-rate-type="annual">% Anual</button>
+                <button type="button" class="seg-btn" data-rate-type="monthly">% Mensual</button>
+              </div>
+            </div>
+            <p class="helper-pill" id="rateEquivalenceText">Equivale al <strong>1.50% mensual</strong> sobre saldo</p>
+          </div>
+        </div>
+
+        <!-- Frecuencia de Pago y Fecha -->
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Frecuencia de pago</label>
+            <div class="segmented-control full-width" role="group" aria-label="Frecuencia de pago">
+              <button type="button" class="seg-btn active" data-freq="monthly">Mensual</button>
+              <button type="button" class="seg-btn" data-freq="biweekly">Quincenal</button>
+              <button type="button" class="seg-btn" data-freq="weekly">Semanal</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="startDateInput" class="form-label">Fecha de inicio</label>
+            <input type="date" id="startDateInput" class="form-control tabular" />
+          </div>
+        </div>
+      </div>
+
+      <!-- APARTADO 2: CONFIGURACIÓN AVANZADA (ACORDEÓN) -->
+      <div class="card accordion-card">
+        <button
+          type="button"
+          id="accordionToggle"
+          class="accordion-trigger"
+          aria-expanded="false"
+          aria-controls="advancedContent"
+        >
+          <div class="accordion-title-wrap">
+            <span class="step-badge step-badge-outline">2</span>
+            <div>
+              <span class="accordion-title">Opciones Avanzadas y Cooperativas</span>
+              <span class="accordion-subtitle">Sistema de cuota, seguro, comisión, ahorro y capacidad de pago</span>
+            </div>
+          </div>
+          <div class="accordion-right">
+            <span id="advancedActiveBadge" class="badge-active hidden">Personalizado</span>
+            <svg class="chevron-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </div>
+        </button>
+
+        <div id="advancedContent" class="accordion-body" hidden>
+          <!-- Sistema de Amortización -->
+          <div class="form-group">
+            <label class="form-label">Sistema de amortización</label>
+            <div class="system-cards" role="radiogroup" aria-label="Sistema de amortización">
+              <label class="system-option active" data-system="french">
+                <input type="radio" name="amortSystem" value="french" checked />
+                <span class="sys-name">Cuota Nivelada</span>
+                <span class="sys-desc">Pagas siempre la misma cuota (Sistema Francés)</span>
+              </label>
+              <label class="system-option" data-system="german">
+                <input type="radio" name="amortSystem" value="german" />
+                <span class="sys-name">Cuota Decreciente</span>
+                <span class="sys-desc">Abono fijo a capital; la cuota baja cada mes</span>
+              </label>
+              <label class="system-option" data-system="flat">
+                <input type="radio" name="amortSystem" value="flat" />
+                <span class="sys-name">Tasa Plana (Flat)</span>
+                <span class="sys-desc">Interés sobre monto inicial (financieras comerciales)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <!-- Seguro de deuda -->
+            <div class="form-group">
+              <label for="insuranceInput" class="form-label">Seguro de deuda</label>
+              <div class="input-group">
+                <input
+                  type="number"
+                  id="insuranceInput"
+                  class="form-control tabular"
+                  min="0"
+                  step="0.05"
+                  value="0"
+                />
+                <select id="insuranceType" class="form-select" aria-label="Tipo de seguro">
+                  <option value="percent_annual">% Anual s/saldo</option>
+                  <option value="fixed">L. fijo / cuota</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Aportación / Ahorro simultáneo -->
+            <div class="form-group">
+              <label for="savingsInput" class="form-label">
+                Aportación / Ahorro por cuota (L.)
+              </label>
+              <div class="input-currency-wrap input-currency-sm">
+                <span class="currency-prefix">L.</span>
+                <input
+                  type="number"
+                  id="savingsInput"
+                  class="form-control tabular"
+                  min="0"
+                  step="10"
+                  value="0"
+                />
+              </div>
+              <span class="field-note">Capitalizable a tu favor al pagar tu cuota</span>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <!-- Comisión por desembolso -->
+            <div class="form-group">
+              <label for="commissionInput" class="form-label">Comisión / Gastos admin.</label>
+              <div class="input-group">
+                <input
+                  type="number"
+                  id="commissionInput"
+                  class="form-control tabular"
+                  min="0"
+                  step="0.1"
+                  value="0"
+                />
+                <select id="commissionType" class="form-select" aria-label="Tipo de comisión">
+                  <option value="percent">% del monto</option>
+                  <option value="fixed">L. monto fijo</option>
+                </select>
+              </div>
+              <div class="radio-inline-group">
+                <label class="radio-inline">
+                  <input type="radio" name="commissionMode" value="deducted" checked />
+                  <span>Descontar al entregar</span>
+                </label>
+                <label class="radio-inline">
+                  <input type="radio" name="commissionMode" value="financed" />
+                  <span>Sumar al préstamo</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Capacidad de pago -->
+            <div class="form-group">
+              <label for="incomeInput" class="form-label">Tu ingreso neto mensual (L.)</label>
+              <div class="input-currency-wrap input-currency-sm">
+                <span class="currency-prefix">L.</span>
+                <input
+                  type="number"
+                  id="incomeInput"
+                  class="form-control tabular"
+                  min="0"
+                  step="500"
+                  placeholder="Opcional (ej. 18,000)"
+                />
+              </div>
+              <span class="field-note">Evalúa si la cuota es saludable para tu bolsillo</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COLUMNA DERECHA: RESULTADOS Y HERRAMIENTAS -->
+    <section class="panel-results" aria-label="Resultados de la simulación">
+      <!-- APARTADO 3: PANEL DE RESULTADOS (RESUMEN EJECUTIVO) -->
+      <div class="card hero-result-card">
+        <div class="hero-top">
+          <div>
+            <span class="eyebrow" id="paymentFrequencyLabel">Cuota Mensual Estimada</span>
+            <div class="hero-amount tabular" id="heroPaymentAmount">L. 2,496.21</div>
+            <p class="hero-subamount hidden" id="heroDecreasingNote"></p>
+          </div>
+          <div class="hero-badge-system" id="systemSummaryBadge">Cuota Nivelada</div>
+        </div>
+
+        <!-- Desglose transparente de la cuota -->
+        <div class="breakdown-strip" id="breakdownStrip">
+          <div class="breakdown-item">
+            <span class="dot dot-principal"></span>
+            <span>Capital + Interés: <strong class="tabular" id="bdBase">L. 2,496.21</strong></span>
+          </div>
+          <div class="breakdown-item hidden" id="bdInsuranceWrap">
+            <span class="dot dot-insurance"></span>
+            <span>Seguro: <strong class="tabular" id="bdInsurance">L. 0.00</strong></span>
+          </div>
+          <div class="breakdown-item hidden" id="bdSavingsWrap">
+            <span class="dot dot-savings"></span>
+            <span>Tu Ahorro: <strong class="tabular" id="bdSavings">L. 0.00</strong></span>
+          </div>
+        </div>
+
+        <!-- Semáforo de Salud Financiera (visible si ingresa sueldo) -->
+        <div class="health-banner hidden" id="healthBanner">
+          <div class="health-header">
+            <span class="health-indicator" id="healthDot"></span>
+            <strong id="healthTitle">Salud Financiera: Óptima</strong>
+            <span class="health-ratio tabular" id="healthRatioBadge">14% de tu ingreso</span>
+          </div>
+          <p class="health-desc" id="healthDesc">Tu cuota se mantiene por debajo del 30% recomendado.</p>
+        </div>
+
+        <!-- Tarjetas secundarias de KPIs -->
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <span class="kpi-label">Total Intereses</span>
+            <span class="kpi-value tabular" id="kpiTotalInterest">L. 9,908.93</span>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">Total a Pagar</span>
+            <span class="kpi-value tabular" id="kpiTotalPaid">L. 59,908.93</span>
+          </div>
+          <div class="kpi-box" id="kpiThirdBox">
+            <span class="kpi-label" id="kpiThirdLabel">Monto Neto a Recibir</span>
+            <span class="kpi-value tabular" id="kpiThirdValue">L. 50,000.00</span>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">Último Pago (<span id="kpiCountLabel">24 cuotas</span>)</span>
+            <span class="kpi-value tabular" id="kpiEndDate">--</span>
+          </div>
+        </div>
+
+        <!-- Gráfico Visual de Distribución -->
+        <div class="chart-section">
+          <div class="donut-container">
+            <svg viewBox="0 0 120 120" class="donut-svg" aria-label="Gráfico de distribución del pago total">
+              <circle cx="60" cy="60" r="46" fill="transparent" stroke="#E6F2F8" stroke-width="14"></circle>
+              <circle id="ringPrincipal" cx="60" cy="60" r="46" fill="transparent" stroke="#00A2E0" stroke-width="14" stroke-dasharray="289.03" stroke-dashoffset="0" transform="rotate(-90 60 60)"></circle>
+              <circle id="ringInterest" cx="60" cy="60" r="46" fill="transparent" stroke="#00557A" stroke-width="14" stroke-dasharray="289.03" stroke-dashoffset="289.03" transform="rotate(-90 60 60)"></circle>
+              <circle id="ringSavings" cx="60" cy="60" r="46" fill="transparent" stroke="#10B981" stroke-width="14" stroke-dasharray="289.03" stroke-dashoffset="289.03" transform="rotate(-90 60 60)"></circle>
+            </svg>
+            <div class="donut-center">
+              <span class="donut-pct tabular" id="donutCapitalPct">83%</span>
+              <span class="donut-lbl">Capital</span>
+            </div>
+          </div>
+
+          <div class="chart-legend">
+            <div class="legend-row">
+              <div class="legend-left">
+                <span class="legend-swatch swatch-principal"></span>
+                <span>Capital prestado</span>
+              </div>
+              <strong class="tabular" id="legendPrincipalPct">83.5%</strong>
+            </div>
+            <div class="legend-row">
+              <div class="legend-left">
+                <span class="legend-swatch swatch-interest"></span>
+                <span>Intereses y cargos</span>
+              </div>
+              <strong class="tabular" id="legendInterestPct">16.5%</strong>
+            </div>
+            <div class="legend-row hidden" id="legendSavingsRow">
+              <div class="legend-left">
+                <span class="legend-swatch swatch-savings"></span>
+                <span>Tu ahorro acumulado</span>
+              </div>
+              <strong class="tabular" id="legendSavingsPct">0.0%</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botones de Acción Práctica -->
+        <div class="action-bar no-print">
+          <button type="button" id="btnSaveScenario" class="btn btn-primary">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+            <span>Guardar para comparar</span>
+          </button>
+          <button type="button" id="btnCopyWhatsapp" class="btn btn-outline">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span>Copiar cotización</span>
+          </button>
+          <button type="button" id="btnPrint" class="btn btn-outline">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            <span>Imprimir / PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- APARTADO 4: TABLA DE AMORTIZACIÓN, ABONO EXTRA Y COMPARADOR -->
+      <div class="card">
+        <div class="tabs-header no-print" role="tablist">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="amortizationTab">
+            Tabla de Amortización
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="compareTab">
+            Comparador <span class="tab-counter" id="compareCounter">0</span>
+          </button>
+        </div>
+
+        <!-- PESTAÑA 1: TABLA DE AMORTIZACIÓN + ABONO EXTRAORDINARIO -->
+        <div id="amortizationTab" class="tab-panel active">
+          <!-- Simulador de Abono Extraordinario -->
+          <div class="extra-payment-box no-print">
+            <div class="extra-header">
+              <div>
+                <h3 class="extra-title">Simular Abono Extraordinario a Capital</h3>
+                <p class="extra-desc">Descubre cuánto ahorro en intereses obtienes si abonas directo al capital</p>
+              </div>
+              <button type="button" id="btnClearExtra" class="btn-link hidden">Quitar abono</button>
+            </div>
+
+            <div class="extra-grid">
+              <div>
+                <label for="extraAmountInput" class="mini-label">Monto extra (L.)</label>
+                <input type="number" id="extraAmountInput" class="form-control form-control-sm tabular" min="0" step="500" placeholder="Ej. 5,000" />
+              </div>
+              <div>
+                <label for="extraPeriodInput" class="mini-label">En cuota #</label>
+                <input type="number" id="extraPeriodInput" class="form-control form-control-sm tabular" min="1" value="6" />
+              </div>
+              <div>
+                <label for="extraModeSelect" class="mini-label">Modalidad</label>
+                <select id="extraModeSelect" class="form-select form-select-sm">
+                  <option value="once">Abono único</option>
+                  <option value="recurring">Todos los períodos desde esa cuota</option>
+                </select>
+              </div>
+              <div>
+                <label for="extraGoalSelect" class="mini-label">Efecto deseado</label>
+                <select id="extraGoalSelect" class="form-select form-select-sm">
+                  <option value="reduce_term">Reducir plazo</option>
+                  <option value="reduce_payment">Reducir cuota</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="extra-result-banner hidden" id="extraSavingsBanner">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              <span id="extraSavingsText"></span>
+            </div>
+          </div>
+
+          <!-- Tabla -->
+          <div class="table-responsive">
+            <table class="amort-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Fecha</th>
+                  <th class="text-right">Cuota Total</th>
+                  <th class="text-right">Capital</th>
+                  <th class="text-right">Interés</th>
+                  <th class="text-right" id="thExtraCols">Seguro/Ahorro</th>
+                  <th class="text-right">Saldo</th>
+                </tr>
+              </thead>
+              <tbody id="amortTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="table-footer no-print" id="tableExpandWrap">
+            <button type="button" id="btnToggleAllRows" class="btn btn-soft-primary btn-sm">
+              Ver todas las cuotas
+            </button>
+          </div>
+        </div>
+
+        <!-- PESTAÑA 2: COMPARADOR DE ESCENARIOS -->
+        <div id="compareTab" class="tab-panel hidden">
+          <div class="compare-header-row">
+            <div>
+              <h3 class="extra-title">Comparación de Escenarios Guardados</h3>
+              <p class="extra-desc">Compara hasta 3 opciones lado a lado para tomar la mejor decisión</p>
+            </div>
+            <button type="button" id="btnClearScenarios" class="btn-link hidden">Limpiar lista</button>
+          </div>
+
+          <div id="compareEmptyState" class="empty-state">
+            <p>Aún no has guardado escenarios para comparar.</p>
+            <p class="empty-sub">Calcula una opción y presiona <strong>"Guardar para comparar"</strong>, o prueba nuestro ejemplo educativo:</p>
+            <button type="button" id="btnLoadComparisonExample" class="btn btn-soft-primary btn-sm">
+              Cargar ejemplo: Cooperativa vs. Financiera Comercial
+            </button>
+          </div>
+
+          <div id="compareTableWrap" class="table-responsive hidden"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Barra fija inferior en móvil para visibilidad inmediata -->
+  <div class="mobile-sticky-bar no-print" id="mobileStickyBar">
+    <div>
+      <span class="sticky-lbl" id="stickyFreqLabel">Cuota Mensual</span>
+      <strong class="sticky-val tabular" id="stickyAmount">L. 2,496.21</strong>
+    </div>
+    <button type="button" id="btnScrollToResults" class="btn btn-primary btn-sm">Ver desglose</button>
+  </div>
+
+  <!-- Toast de notificación -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <footer class="footer no-print">
+    <div class="container footer-inner">
+      <p>Herramienta educativa de transparencia financiera • Moneda: Lempira Hondureño (L.)</p>
+      <p class="footer-note">Los valores mostrados son referenciales y sirven para planificación financiera personal y cooperativa.</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
