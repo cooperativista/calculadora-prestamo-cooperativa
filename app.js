@@ -218,16 +218,6 @@ function computeSchedule(cfg, withExtra) {
 function updateAll() {
   const cfg = getPeriodsConfig();
 
-  // Equivalencia de tasa
-  const eqEl = document.getElementById('rateEquivalenceText');
-  if (state.rateType === 'annual') {
-    const monthlyEq = (state.rate / 12).toFixed(2);
-    eqEl.innerHTML = `Equivale al <strong>${monthlyEq}% mensual</strong> sobre saldo`;
-  } else {
-    const annualEq = (state.rate * 12).toFixed(2);
-    eqEl.innerHTML = `Equivale al <strong>${annualEq}% anual</strong> sobre saldo`;
-  }
-
   // Prefijo de Seguros
   document.getElementById('insurancePrefix').textContent = state.insuranceType === 'fixed' ? 'L.' : '%';
 
@@ -808,15 +798,6 @@ document.addEventListener('DOMContentLoaded', () => {
     state.amount = Math.max(0, raw);
     e.target.value = e.target.value ? formatNumberInput(e.target.value) : '';
     updateAll();
-  });
-
-  // 5 Chips rápidos de cantidad
-  document.querySelectorAll('.chip[data-amount]').forEach(chip => {
-    chip.addEventListener('click', () => {
-      state.amount = Number(chip.dataset.amount);
-      amountInput.value = formatNumberInput(state.amount);
-      updateAll();
-    });
   });
 
   // Plazo y unidad

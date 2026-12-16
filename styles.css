@@ -264,37 +264,6 @@ body {
   flex-shrink: 0;
 }
 
-/* 5 CANTIDADES RÁPIDAS ALINEADAS EN UNA SOLA FILA */
-.quick-chips {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 4px;
-  margin-top: 5px;
-  width: 100%;
-}
-
-.chip {
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-color);
-  color: var(--primary-dark);
-  font-family: inherit;
-  font-size: clamp(0.61rem, 2.4vw, 0.7rem);
-  font-weight: 600;
-  padding: 4px 2px;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  white-space: nowrap;
-  text-align: center;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.chip:hover, .chip:active {
-  background: var(--primary-light);
-  border-color: var(--primary);
-}
-
 .input-currency-wrap {
   position: relative;
   display: flex;
@@ -434,16 +403,6 @@ body {
   background: #FFFFFF;
   color: var(--primary-dark);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
-}
-
-.helper-pill {
-  margin: 4px 0 0;
-  font-size: 0.71rem;
-  color: var(--primary-dark);
-  background: var(--primary-light);
-  padding: 3px 8px;
-  border-radius: var(--radius-sm);
-  display: inline-block;
 }
 
 .field-note {
