@@ -945,6 +945,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Acciones
   document.getElementById('btnSaveScenario').addEventListener('click', saveCurrentScenario);
+  const quickSaveBtn = document.getElementById('btnQuickSaveScenario');
+  if (quickSaveBtn) {
+    quickSaveBtn.addEventListener('click', saveCurrentScenario);
+  }
 
   document.getElementById('btnClearScenarios').addEventListener('click', () => {
     savedScenarios = [];
@@ -983,7 +987,8 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth' });
   });
 
-  document.getElementById('btnReset').addEventListener('click', () => {
+  const resetBtn = document.getElementById('btnReset');
+  if (resetBtn) resetBtn.addEventListener('click', () => {
     Object.assign(state, {
       amount: 50000,
       term: 24,

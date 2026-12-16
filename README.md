@@ -13,4 +13,5 @@ Aplicación web progresiva (PWA) instalable en celulares y computadoras, diseña
 
 ---
 Los valores mostrados son referenciales  
-Todos los Derechos Reservados | El Cooperativista 2027
+Todos los Derechos Reservados | El Cooperativista 2027  
+TikTok: [@cooperativista_](https://www.tiktok.com/@cooperativista_)

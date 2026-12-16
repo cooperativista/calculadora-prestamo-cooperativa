@@ -22,7 +22,7 @@
   <header class="topbar">
     <div class="app-container topbar-inner">
       <div class="brand">
-        <img src="icon-192.png" alt="Logo Calculadora de Préstamos" class="brand-logo" width="36" height="36" />
+        <img src="icon-192.png" alt="Logo Calculadora de Préstamos" class="brand-logo" width="32" height="32" />
         <div class="brand-text">
           <h1 class="brand-title">Calculadora de Préstamos</h1>
           <p class="brand-subtitle">Fácil y rápido</p>
@@ -32,9 +32,6 @@
       <div class="topbar-actions no-print">
         <button type="button" id="btnInstallApp" class="btn btn-soft-primary btn-xs hidden" title="Instalar aplicación en tu celular">
           Instalar
-        </button>
-        <button type="button" id="btnReset" class="btn btn-ghost btn-xs" title="Restablecer valores">
-          Reiniciar
         </button>
       </div>
     </div>
@@ -47,7 +44,7 @@
         <span class="step-badge">1</span>
         <div class="card-header-text">
           <h2 class="card-title">Datos Básicos</h2>
-          <p class="card-desc">Ingresa cantidad, plazo y tasa para conocer tu cuota al instante</p>
+          <p class="card-desc">Ingresa cantidad, plazo y tasa para calcular</p>
         </div>
       </div>
 
@@ -76,43 +73,47 @@
         </div>
       </div>
 
-      <!-- Plazo -->
+      <!-- Plazo (en una sola fila horizontal) -->
       <div class="form-group">
-        <label for="termInput" class="form-label">Plazo</label>
-        <div class="input-row-split">
-          <input
-            type="number"
-            id="termInput"
-            inputmode="numeric"
-            class="form-control tabular"
-            min="1"
-            max="360"
-            value="24"
-          />
-          <div class="segmented-control" role="group" aria-label="Unidad de plazo">
-            <button type="button" class="seg-btn active" data-term-unit="months">Meses</button>
-            <button type="button" class="seg-btn" data-term-unit="years">Años</button>
+        <div class="inline-field-row">
+          <label for="termInput" class="form-label">Plazo</label>
+          <div class="inline-controls-group">
+            <input
+              type="number"
+              id="termInput"
+              inputmode="numeric"
+              class="form-control inline-num-input tabular"
+              min="1"
+              max="360"
+              value="24"
+            />
+            <div class="segmented-control compact-seg" role="group" aria-label="Unidad de plazo">
+              <button type="button" class="seg-btn active" data-term-unit="months">Meses</button>
+              <button type="button" class="seg-btn" data-term-unit="years">Años</button>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- Tasa de Interés -->
+      <!-- Tasa de Interés (en una sola fila horizontal) -->
       <div class="form-group">
-        <label for="rateInput" class="form-label">Tasa de interés (%)</label>
-        <div class="input-row-split">
-          <input
-            type="number"
-            id="rateInput"
-            inputmode="decimal"
-            class="form-control tabular"
-            min="0"
-            max="200"
-            step="0.1"
-            value="18"
-          />
-          <div class="segmented-control" role="group" aria-label="Periodicidad de tasa">
-            <button type="button" class="seg-btn active" data-rate-type="annual">% Anual</button>
-            <button type="button" class="seg-btn" data-rate-type="monthly">% Mensual</button>
+        <div class="inline-field-row">
+          <label for="rateInput" class="form-label">Tasa de interés (%)</label>
+          <div class="inline-controls-group">
+            <input
+              type="number"
+              id="rateInput"
+              inputmode="decimal"
+              class="form-control inline-num-input tabular"
+              min="0"
+              max="200"
+              step="0.1"
+              value="18"
+            />
+            <div class="segmented-control compact-seg" role="group" aria-label="Periodicidad de tasa">
+              <button type="button" class="seg-btn active" data-rate-type="annual">Anual</button>
+              <button type="button" class="seg-btn" data-rate-type="monthly">Mensual</button>
+            </div>
           </div>
         </div>
         <p class="helper-pill" id="rateEquivalenceText">Equivale al <strong>1.50% mensual</strong> sobre saldo</p>
@@ -128,10 +129,12 @@
         </div>
       </div>
 
-      <!-- Fecha de inicio -->
+      <!-- Fecha de inicio (en una sola fila horizontal) -->
       <div class="form-group">
-        <label for="startDateInput" class="form-label">Fecha de inicio</label>
-        <input type="date" id="startDateInput" class="form-control tabular" />
+        <div class="inline-field-row">
+          <label for="startDateInput" class="form-label">Fecha de inicio</label>
+          <input type="date" id="startDateInput" class="form-control inline-date-input tabular" />
+        </div>
       </div>
     </section>
 
@@ -148,12 +151,12 @@
           <span class="step-badge step-badge-outline">2</span>
           <div class="accordion-text">
             <span class="accordion-title">Opciones Avanzadas</span>
-            <span class="accordion-subtitle">Sistema de cuota, seguro, comisión, ahorro e ingreso</span>
+            <span class="accordion-subtitle">Sistema cuota, seguro, comisión y más</span>
           </div>
         </div>
         <div class="accordion-right">
           <span id="advancedActiveBadge" class="badge-active hidden">Activo</span>
-          <svg class="chevron-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg class="chevron-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="6 9 12 15 18 9"></polyline>
           </svg>
         </div>
@@ -276,18 +279,34 @@
           <p class="hero-subamount hidden" id="heroDecreasingNote"></p>
         </div>
 
-        <button
-          type="button"
-          id="btnToggleResultDetails"
-          class="btn-expand-result no-print"
-          aria-expanded="false"
-          aria-controls="resultDetailsCollapsible"
-        >
-          <span id="toggleResultLabel">Ver detalle</span>
-          <svg class="chevron-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="6 9 12 15 18 9"></polyline>
-          </svg>
-        </button>
+        <div class="hero-actions-col no-print">
+          <button
+            type="button"
+            id="btnQuickSaveScenario"
+            class="btn-quick-save"
+            title="Guardar en Guardados"
+            aria-label="Guardar préstamo en Guardados"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+              <polyline points="17 21 17 13 7 13 7 21"></polyline>
+              <polyline points="7 3 7 8 15 8"></polyline>
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            id="btnToggleResultDetails"
+            class="btn-expand-result"
+            aria-expanded="false"
+            aria-controls="resultDetailsCollapsible"
+          >
+            <span id="toggleResultLabel">Ver detalle</span>
+            <svg class="chevron-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+        </div>
       </div>
 
       <!-- CONTENIDO DESPLEGABLE DEL RESULTADO -->
@@ -500,11 +519,11 @@
 
           <div class="extra-result-banner hidden" id="extraSavingsBanner">
             <div class="extra-banner-top">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
               <span id="extraSavingsText"></span>
             </div>
             <div class="extra-compare-mini tabular" id="extraCompareMini"></div>
-            <button type="button" id="btnGoToTable" class="btn btn-soft-primary btn-xs btn-full" style="margin-top: 8px;">
+            <button type="button" id="btnGoToTable" class="btn btn-soft-primary btn-xs btn-full" style="margin-top: 7px;">
               Ver en Tabla de Pagos
             </button>
           </div>
@@ -523,7 +542,7 @@
 
         <div id="compareEmptyState" class="empty-state">
           <p>Aún no tienes préstamos guardados.</p>
-          <p class="empty-sub">Calcula una opción, abre <strong>"Ver detalle"</strong> y presiona <strong>"Guardar para comparar"</strong>.</p>
+          <p class="empty-sub">Calcula una opción y presiona el ícono de guardar o <strong>"Guardar para comparar"</strong>.</p>
         </div>
 
         <!-- Lista ordenada de tarjetas de préstamos guardados -->
@@ -554,6 +573,16 @@
     <div class="app-container footer-inner">
       <p>Los valores mostrados son referenciales</p>
       <p class="footer-rights">Todos los Derechos Reservados | El Cooperativista 2027</p>
+      <p class="footer-social">
+        <a
+          href="https://www.tiktok.com/@cooperativista_"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="tiktok-link"
+        >
+          @cooperativista_
+        </a>
+      </p>
     </div>
   </footer>
 
