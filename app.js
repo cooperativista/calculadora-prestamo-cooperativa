@@ -1,33 +1,43 @@
 /**
  * Calculadora de Préstamos en Lempiras (L.)
- * Diseño transparente, educativo y compatible con modelo cooperativo.
+ * Aplicación web instalable (PWA) optimizada para celulares.
  */
+
+const STORAGE_KEY = 'hn_calc_prestamos_guardados_v1';
 
 const state = {
   amount: 50000,
   term: 24,
-  termUnit: 'months',      // 'months' | 'years'
+  termUnit: 'months',        // 'months' | 'years'
   rate: 18,
-  rateType: 'annual',      // 'annual' | 'monthly'
-  frequency: 'monthly',    // 'monthly' | 'biweekly' | 'weekly'
+  rateType: 'annual',        // 'annual' | 'monthly'
+  frequency: 'monthly',      // 'monthly' | 'biweekly' | 'weekly'
   startDate: new Date().toISOString().split('T')[0],
-  amortSystem: 'french',   // 'french' | 'german' | 'flat'
+  amortSystem: 'french',     // 'french' | 'german'
   insurance: 0,
-  insuranceType: 'percent_annual', // 'percent_annual' | 'fixed'
+  insuranceType: 'fixed',    // 'fixed' | 'percent_annual'
   savings: 0,
   commission: 0,
-  commissionType: 'percent',       // 'percent' | 'fixed'
-  commissionMode: 'deducted',      // 'deducted' | 'financed'
+  commissionType: 'percent', // 'percent' | 'fixed'
+  commissionMode: 'deducted',// 'deducted' | 'financed'
   income: 0,
   extraAmount: 0,
   extraPeriod: 6,
-  extraMode: 'once',       // 'once' | 'recurring'
-  extraGoal: 'reduce_term',// 'reduce_term' | 'reduce_payment'
+  extraMode: 'once',         // 'once' | 'recurring'
+  extraGoal: 'reduce_term',  // 'reduce_term' | 'reduce_payment'
   showAllRows: false
 };
 
-let savedScenarios = JSON.parse(localStorage.getItem('hn_loan_scenarios') || '[]');
+let savedScenarios = [];
+try {
+  savedScenarios = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  if (!Array.isArray(savedScenarios)) savedScenarios = [];
+} catch (e) {
+  savedScenarios = [];
+}
+
 let lastSimulation = null;
+let deferredInstallPrompt = null;
 
 // --- FORMATEO EN LEMPIRAS ---
 function formatLempira(value) {
@@ -87,7 +97,7 @@ function getPeriodsConfig() {
 }
 
 function computeSchedule(cfg, withExtra) {
-  const { periodsPerYear, totalPeriods, annualRate, periodicRate } = cfg;
+  const { periodsPerYear, totalPeriods, periodicRate } = cfg;
 
   const commValue = state.commissionType === 'percent'
     ? state.amount * (state.commission / 100)
@@ -108,7 +118,6 @@ function computeSchedule(cfg, withExtra) {
   let totalSavings = 0;
   let totalPrincipalPaid = 0;
 
-  // Cálculo inicial de cuota base
   const calcFrenchPayment = (bal, r, n) => {
     if (n <= 0) return bal;
     if (r === 0) return bal / n;
@@ -117,26 +126,18 @@ function computeSchedule(cfg, withExtra) {
 
   let frenchBasePayment = calcFrenchPayment(balance, periodicRate, totalPeriods);
   const germanFixedPrincipal = financedPrincipal / totalPeriods;
-  const flatTotalInterest = financedPrincipal * annualRate * (totalPeriods / periodsPerYear);
-  const flatPeriodicInterest = flatTotalInterest / totalPeriods;
-  const flatPeriodicPrincipal = financedPrincipal / totalPeriods;
 
   for (let period = 1; period <= totalPeriods; period++) {
     if (balance <= 0.005) break;
 
-    let interest = 0;
+    let interest = balance * periodicRate;
     let scheduledPrincipal = 0;
 
-    if (state.amortSystem === 'french') {
-      interest = balance * periodicRate;
-      scheduledPrincipal = Math.min(balance, Math.max(0, frenchBasePayment - interest));
-    } else if (state.amortSystem === 'german') {
-      interest = balance * periodicRate;
+    if (state.amortSystem === 'german') {
       scheduledPrincipal = Math.min(balance, germanFixedPrincipal);
     } else {
-      // Tasa plana (flat)
-      interest = flatPeriodicInterest;
-      scheduledPrincipal = Math.min(balance, flatPeriodicPrincipal);
+      // Cuota Nivelada
+      scheduledPrincipal = Math.min(balance, Math.max(0, frenchBasePayment - interest));
     }
 
     // Abono extraordinario a capital
@@ -157,17 +158,16 @@ function computeSchedule(cfg, withExtra) {
       totalPrincipalStep = balance;
     }
 
-    // Seguro
-    const insuranceStep = state.insuranceType === 'percent_annual'
-      ? balance * ((state.insurance / 100) / periodsPerYear)
-      : state.insurance;
+    // Seguros (predeterminado: L. fijo / cuota)
+    const insuranceStep = state.insuranceType === 'fixed'
+      ? state.insurance
+      : balance * ((state.insurance / 100) / periodsPerYear);
 
-    // Ahorro / Aportación cooperativa
+    // Aportación / Ahorro por cuota
     const savingsStep = state.savings;
 
     balance = Math.max(0, balance - totalPrincipalStep);
 
-    // Si eligió "Reducir cuota" tras un abono extraordinario en sistema francés
     if (withExtra && extraApplied > 0 && state.extraGoal === 'reduce_payment' && state.amortSystem === 'french' && balance > 0) {
       const remainingPeriods = totalPeriods - period;
       frenchBasePayment = calcFrenchPayment(balance, periodicRate, remainingPeriods);
@@ -224,6 +224,9 @@ function updateAll() {
     eqEl.innerHTML = `Equivale al <strong>${annualEq}% anual</strong> sobre saldo`;
   }
 
+  // Prefijo de Seguros (L. por defecto, % si cambia a porcentaje anual)
+  document.getElementById('insurancePrefix').textContent = state.insuranceType === 'fixed' ? 'L.' : '%';
+
   // Badge de opciones avanzadas
   const hasAdvanced =
     state.amortSystem !== 'french' ||
@@ -233,7 +236,7 @@ function updateAll() {
     state.income > 0;
   document.getElementById('advancedActiveBadge').classList.toggle('hidden', !hasAdvanced);
 
-  // Ejecutar simulación base y simulación con abono extra
+  // Ejecutar simulación
   const baseline = computeSchedule(cfg, false);
   const sim = computeSchedule(cfg, true);
   lastSimulation = { cfg, baseline, sim };
@@ -241,11 +244,11 @@ function updateAll() {
   const firstRow = sim.rows[0] || { installment: 0, baseInstallment: 0, insurance: 0, savings: 0 };
   const lastRow = sim.rows[sim.rows.length - 1] || firstRow;
 
-  // Etiquetas de frecuencia y sistema
+  // Etiquetas
   const freqNames = { monthly: 'Mensual', biweekly: 'Quincenal', weekly: 'Semanal' };
-  const sysNames = { french: 'Cuota Nivelada', german: 'Cuota Decreciente', flat: 'Tasa Plana (Flat)' };
+  const sysNames = { french: 'Cuota Nivelada', german: 'Cuota Decreciente' };
 
-  document.getElementById('paymentFrequencyLabel').textContent = `Cuota ${freqNames[state.frequency]} Estimada`;
+  document.getElementById('paymentFrequencyLabel').textContent = `Cuota ${freqNames[state.frequency]}`;
   document.getElementById('stickyFreqLabel').textContent = `Cuota ${freqNames[state.frequency]}`;
   document.getElementById('systemSummaryBadge').textContent = sysNames[state.amortSystem];
 
@@ -256,7 +259,7 @@ function updateAll() {
   const decNote = document.getElementById('heroDecreasingNote');
   if (state.amortSystem === 'german' && sim.rows.length > 1) {
     decNote.classList.remove('hidden');
-    decNote.textContent = `Inicia en ${formatLempira(firstRow.installment)} y baja hasta ${formatLempira(lastRow.installment)} en la última cuota`;
+    decNote.textContent = `Inicia en ${formatLempira(firstRow.installment)} y baja hasta ${formatLempira(lastRow.installment)}`;
   } else if (state.frequency !== 'monthly') {
     const mult = state.frequency === 'biweekly' ? 2 : 4.3333;
     decNote.classList.remove('hidden');
@@ -265,7 +268,7 @@ function updateAll() {
     decNote.classList.add('hidden');
   }
 
-  // Desglose de cuota
+  // Desglose
   document.getElementById('bdBase').textContent = formatLempira(firstRow.baseInstallment);
   const insWrap = document.getElementById('bdInsuranceWrap');
   const savWrap = document.getElementById('bdSavingsWrap');
@@ -299,16 +302,16 @@ function updateAll() {
 
     if (ratio <= 30) {
       healthBanner.classList.add('status-green');
-      document.getElementById('healthTitle').textContent = 'Salud Financiera: Cuota Saludable';
-      document.getElementById('healthDesc').textContent = 'Tu cuota está dentro del límite recomendado (menos del 30% de tus ingresos).';
+      document.getElementById('healthTitle').textContent = 'Cuota Saludable';
+      document.getElementById('healthDesc').textContent = 'Representa menos del 30% de tu ingreso mensual.';
     } else if (ratio <= 40) {
       healthBanner.classList.add('status-amber');
-      document.getElementById('healthTitle').textContent = 'Salud Financiera: Nivel de Precaución';
-      document.getElementById('healthDesc').textContent = 'La cuota compromete entre el 30% y 40% de tu ingreso. Evalúa un plazo mayor.';
+      document.getElementById('healthTitle').textContent = 'Nivel de Precaución';
+      document.getElementById('healthDesc').textContent = 'Compromete entre el 30% y 40% de tu ingreso.';
     } else {
       healthBanner.classList.add('status-red');
-      document.getElementById('healthTitle').textContent = 'Alerta: Riesgo de Sobreendeudamiento';
-      document.getElementById('healthDesc').textContent = 'Supera el 40% de tus ingresos mensuales. Podría presionar tu flujo de efectivo.';
+      document.getElementById('healthTitle').textContent = 'Cuota Muy Alta';
+      document.getElementById('healthDesc').textContent = 'Supera el 40% de tu ingreso mensual.';
     }
   } else {
     healthBanner.classList.add('hidden');
@@ -328,7 +331,7 @@ function updateAll() {
     thirdValue.textContent = formatLempira(sim.totalSavings);
   } else {
     thirdBox.classList.remove('highlight-savings');
-    thirdLabel.textContent = 'Monto Neto a Recibir';
+    thirdLabel.textContent = 'Neto a Recibir';
     thirdValue.textContent = formatLempira(sim.netDisbursed);
   }
 
@@ -347,8 +350,8 @@ function updateAll() {
     const savedPeriods = Math.max(0, baseline.actualPeriods - sim.actualPeriods);
     extraBanner.classList.remove('hidden');
     document.getElementById('extraSavingsText').innerHTML =
-      `Con este abono ahorras <strong>${formatLempira(savedMoney)}</strong> en intereses` +
-      (savedPeriods > 0 ? ` y reduces el plazo en <strong>${savedPeriods} cuota(s)</strong>.` : '.');
+      `Ahorras <strong>${formatLempira(savedMoney)}</strong> en intereses` +
+      (savedPeriods > 0 ? ` y reduces <strong>${savedPeriods} cuota(s)</strong>.` : '.');
   } else {
     btnClearExtra.classList.add('hidden');
     extraBanner.classList.add('hidden');
@@ -407,7 +410,7 @@ function renderAmortizationTable(sim) {
   tbody.innerHTML = visibleRows.map(r => {
     const extraCharges = r.insurance + r.savings;
     const extraBadge = r.extraApplied > 0
-      ? `<span class="badge-extra-row">+${formatLempira(r.extraApplied)} extra</span>`
+      ? `<span class="badge-extra-row">+${formatLempira(r.extraApplied)}</span>`
       : '';
     return `
       <tr class="${r.extraApplied > 0 ? 'row-extra' : ''}">
@@ -427,104 +430,176 @@ function renderAmortizationTable(sim) {
   if (sim.rows.length > 12) {
     expandWrap.classList.remove('hidden');
     expandBtn.textContent = state.showAllRows
-      ? 'Mostrar solo las primeras 12 cuotas'
-      : `Ver todas las cuotas (${sim.rows.length} en total)`;
+      ? 'Mostrar primeras 12 cuotas'
+      : `Ver todas las cuotas (${sim.rows.length})`;
   } else {
     expandWrap.classList.add('hidden');
   }
 }
 
-// --- COMPARADOR DE ESCENARIOS ---
+// --- PRÉSTAMOS GUARDADOS EN MEMORIA Y COMPARADOR ---
+function persistScenarios() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(savedScenarios));
+  } catch (e) {
+    console.warn('No se pudo guardar en memoria local:', e);
+  }
+}
+
 function renderCompareTab() {
   document.getElementById('compareCounter').textContent = savedScenarios.length;
   const emptyEl = document.getElementById('compareEmptyState');
+  const listEl = document.getElementById('savedCardsList');
+  const matrixSec = document.getElementById('compareMatrixSection');
   const wrapEl = document.getElementById('compareTableWrap');
   const clearBtn = document.getElementById('btnClearScenarios');
 
   if (savedScenarios.length === 0) {
     emptyEl.classList.remove('hidden');
-    wrapEl.classList.add('hidden');
+    listEl.innerHTML = '';
+    matrixSec.classList.add('hidden');
     clearBtn.classList.add('hidden');
     return;
   }
 
   emptyEl.classList.add('hidden');
-  wrapEl.classList.remove('hidden');
   clearBtn.classList.remove('hidden');
 
   const minTotal = Math.min(...savedScenarios.map(s => s.totalPaid));
 
-  const headers = savedScenarios.map((s, idx) => `
-    <th>
-      ${s.name}
-      ${s.totalPaid === minTotal && savedScenarios.length > 1 ? '<span class="compare-best-pill">Más económico</span>' : ''}
-      <br/><button type="button" class="btn-link" onclick="removeScenario(${idx})">Eliminar</button>
-    </th>
-  `).join('');
+  // Tarjetas individuales con todos los datos ingresados + cuota resultante + botón para volver a cargar
+  listEl.innerHTML = savedScenarios.map((s, idx) => {
+    const isBest = savedScenarios.length > 1 && s.totalPaid === minTotal;
+    return `
+      <article class="saved-item-card ${isBest ? 'is-best' : ''}">
+        <div class="saved-item-top">
+          <div>
+            <h4 class="saved-item-title">
+              ${s.name}
+              ${isBest ? '<span class="compare-best-pill">Más económico</span>' : ''}
+            </h4>
+            <span class="saved-item-date">Guardado: ${s.savedAt || 'Reciente'}</span>
+          </div>
+          <div class="saved-item-quota">
+            <span class="saved-quota-lbl">Cuota ${s.freqName || ''}</span>
+            <span class="saved-quota-val tabular">${formatLempira(s.installment)}</span>
+          </div>
+        </div>
 
-  wrapEl.innerHTML = `
-    <table class="compare-table tabular">
-      <thead>
-        <tr>
-          <th>Concepto</th>
-          ${headers}
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><strong>Monto solicitado</strong></td>
-          ${savedScenarios.map(s => `<td>${formatLempira(s.amount)}</td>`).join('')}
-        </tr>
-        <tr>
-          <td><strong>Plazo y frecuencia</strong></td>
-          ${savedScenarios.map(s => `<td>${s.termLabel}</td>`).join('')}
-        </tr>
-        <tr>
-          <td><strong>Tasa declarada</strong></td>
-          ${savedScenarios.map(s => `<td>${s.rateLabel}</td>`).join('')}
-        </tr>
-        <tr>
-          <td><strong>Sistema</strong></td>
-          ${savedScenarios.map(s => `<td>${s.systemLabel}</td>`).join('')}
-        </tr>
-        <tr>
-          <td><strong>Cuota estimada</strong></td>
-          ${savedScenarios.map(s => `<td><strong>${formatLempira(s.installment)}</strong></td>`).join('')}
-        </tr>
-        <tr>
-          <td><strong>Total Intereses</strong></td>
-          ${savedScenarios.map(s => `<td>${formatLempira(s.totalInterest)}</td>`).join('')}
-        </tr>
-        <tr>
-          <td><strong>Total a Pagar</strong></td>
-          ${savedScenarios.map(s => `<td><strong>${formatLempira(s.totalPaid)}</strong></td>`).join('')}
-        </tr>
-        <tr>
-          <td><strong>Ahorro acumulado</strong></td>
-          ${savedScenarios.map(s => `<td>${formatLempira(s.totalSavings)}</td>`).join('')}
-        </tr>
-      </tbody>
-    </table>
-  `;
+        <div class="saved-specs-grid tabular">
+          <div>Cantidad: <strong>${formatLempira(s.amount)}</strong></div>
+          <div>Plazo: <strong>${s.termLabel}</strong></div>
+          <div>Tasa: <strong>${s.rateLabel}</strong></div>
+          <div>Sistema: <strong>${s.systemLabel}</strong></div>
+          <div>Total Intereses: <strong>${formatLempira(s.totalInterest)}</strong></div>
+          <div>Total a Pagar: <strong>${formatLempira(s.totalPaid)}</strong></div>
+          ${s.insurance > 0 ? `<div>Seguros: <strong>${s.insuranceType === 'fixed' ? formatLempira(s.insurance) + '/cuota' : s.insurance + '% anual'}</strong></div>` : ''}
+          ${s.totalSavings > 0 ? `<div>Ahorro final: <strong>${formatLempira(s.totalSavings)}</strong></div>` : ''}
+        </div>
+
+        <div class="saved-item-actions">
+          <button type="button" class="btn btn-soft-primary btn-sm" onclick="loadSavedScenario(${idx})">
+            Revisar en calculadora
+          </button>
+          <button type="button" class="btn-link" onclick="removeScenario(${idx})">
+            Eliminar
+          </button>
+        </div>
+      </article>
+    `;
+  }).join('');
+
+  // Tabla comparativa lado a lado si hay 2 o más préstamos guardados
+  if (savedScenarios.length >= 2) {
+    matrixSec.classList.remove('hidden');
+    const headers = savedScenarios.map(s => `
+      <th>
+        ${s.name}
+        ${s.totalPaid === minTotal ? '<span class="compare-best-pill">Mejor</span>' : ''}
+      </th>
+    `).join('');
+
+    wrapEl.innerHTML = `
+      <table class="compare-table tabular">
+        <thead>
+          <tr>
+            <th>Dato</th>
+            ${headers}
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Cantidad</strong></td>
+            ${savedScenarios.map(s => `<td>${formatLempira(s.amount)}</td>`).join('')}
+          </tr>
+          <tr>
+            <td><strong>Plazo</strong></td>
+            ${savedScenarios.map(s => `<td>${s.termLabel}</td>`).join('')}
+          </tr>
+          <tr>
+            <td><strong>Tasa</strong></td>
+            ${savedScenarios.map(s => `<td>${s.rateLabel}</td>`).join('')}
+          </tr>
+          <tr>
+            <td><strong>Sistema</strong></td>
+            ${savedScenarios.map(s => `<td>${s.systemLabel}</td>`).join('')}
+          </tr>
+          <tr>
+            <td><strong>Cuota</strong></td>
+            ${savedScenarios.map(s => `<td><strong>${formatLempira(s.installment)}</strong></td>`).join('')}
+          </tr>
+          <tr>
+            <td><strong>Total Intereses</strong></td>
+            ${savedScenarios.map(s => `<td>${formatLempira(s.totalInterest)}</td>`).join('')}
+          </tr>
+          <tr>
+            <td><strong>Total a Pagar</strong></td>
+            ${savedScenarios.map(s => `<td><strong>${formatLempira(s.totalPaid)}</strong></td>`).join('')}
+          </tr>
+          <tr>
+            <td><strong>Ahorro Final</strong></td>
+            ${savedScenarios.map(s => `<td>${formatLempira(s.totalSavings)}</td>`).join('')}
+          </tr>
+        </tbody>
+      </table>
+    `;
+  } else {
+    matrixSec.classList.add('hidden');
+  }
 }
+
+window.loadSavedScenario = function(index) {
+  const item = savedScenarios[index];
+  if (!item || !item.rawState) return;
+  Object.assign(state, item.rawState);
+  syncInputsFromState();
+  updateAll();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  showToast(`Cargado: ${item.name}`);
+};
 
 window.removeScenario = function(index) {
   savedScenarios.splice(index, 1);
-  localStorage.setItem('hn_loan_scenarios', JSON.stringify(savedScenarios));
+  persistScenarios();
   renderCompareTab();
+  showToast('Préstamo eliminado');
 };
 
-function saveCurrentScenario(customName) {
+function saveCurrentScenario() {
   if (!lastSimulation) return;
-  if (savedScenarios.length >= 3) {
-    savedScenarios.shift();
-  }
-  const sysNames = { french: 'Cuota Nivelada', german: 'Cuota Decreciente', flat: 'Tasa Plana (Flat)' };
+  const sysNames = { french: 'Cuota Nivelada', german: 'Cuota Decreciente' };
   const freqNames = { monthly: 'Mensual', biweekly: 'Quincenal', weekly: 'Semanal' };
   const firstRow = lastSimulation.sim.rows[0] || { installment: 0 };
+  const nextNumber = savedScenarios.length + 1;
 
-  savedScenarios.push({
-    name: customName || `Opción ${savedScenarios.length + 1}`,
+  const now = new Date();
+  const savedAt = `${formatDateShort(now)} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+  savedScenarios.unshift({
+    id: Date.now(),
+    name: `Préstamo #${nextNumber} (${formatLempira(state.amount)})`,
+    savedAt,
+    freqName: freqNames[state.frequency],
     amount: state.amount,
     termLabel: `${lastSimulation.sim.actualPeriods} cuotas (${freqNames[state.frequency]})`,
     rateLabel: `${state.rate}% ${state.rateType === 'annual' ? 'anual' : 'mensual'}`,
@@ -532,44 +607,15 @@ function saveCurrentScenario(customName) {
     installment: firstRow.installment,
     totalInterest: lastSimulation.sim.totalInterest,
     totalPaid: lastSimulation.sim.totalCreditCost,
-    totalSavings: lastSimulation.sim.totalSavings
+    totalSavings: lastSimulation.sim.totalSavings,
+    insurance: state.insurance,
+    insuranceType: state.insuranceType,
+    rawState: { ...state }
   });
 
-  localStorage.setItem('hn_loan_scenarios', JSON.stringify(savedScenarios));
+  persistScenarios();
   renderCompareTab();
-  showToast('Escenario guardado en el Comparador');
-}
-
-function loadCoopVsBankDemo() {
-  savedScenarios = [];
-  // Escenario 1: Cooperativa (18% anual sobre saldo insoluto, cuota nivelada)
-  state.amount = 50000;
-  state.term = 24;
-  state.termUnit = 'months';
-  state.rate = 18;
-  state.rateType = 'annual';
-  state.frequency = 'monthly';
-  state.amortSystem = 'french';
-  state.insurance = 0;
-  state.savings = 100;
-  state.commission = 0;
-  syncInputsFromState();
-  updateAll();
-  saveCurrentScenario('1. Cooperativa (18% s/saldo + ahorro)');
-
-  // Escenario 2: Financiera comercial (1.5% mensual = 18% nominal, pero Tasa Plana Flat + 3% comisión)
-  state.amortSystem = 'flat';
-  state.savings = 0;
-  state.commission = 3;
-  state.commissionType = 'percent';
-  state.commissionMode = 'deducted';
-  syncInputsFromState();
-  updateAll();
-  saveCurrentScenario('2. Financiera (18% Tasa Plana + 3% com.)');
-
-  // Abrir pestaña de comparación
-  switchTab('compareTab');
-  showToast('Ejemplo cargado: mira la diferencia real en intereses');
+  showToast('Préstamo guardado en memoria para revisar y comparar');
 }
 
 // --- UTILIDADES DE UI ---
@@ -578,7 +624,7 @@ function showToast(msg) {
   toast.textContent = msg;
   toast.classList.add('show');
   clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => toast.classList.remove('show'), 3000);
+  window._toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
 }
 
 function switchTab(tabId) {
@@ -593,8 +639,7 @@ function switchTab(tabId) {
 }
 
 function syncInputsFromState() {
-  document.getElementById('amountInput').value = formatNumberInput(state.amount);
-  document.getElementById('amountSlider').value = Math.min(1000000, Math.max(1000, state.amount));
+  document.getElementById('amountInput').value = state.amount ? formatNumberInput(state.amount) : '';
   document.getElementById('termInput').value = state.term;
   document.getElementById('rateInput').value = state.rate;
   document.getElementById('startDateInput').value = state.startDate;
@@ -615,7 +660,24 @@ function syncInputsFromState() {
     opt.classList.toggle('active', isMatch);
     opt.querySelector('input').checked = isMatch;
   });
+  document.querySelectorAll('input[name="commissionMode"]').forEach(r => {
+    r.checked = r.value === state.commissionMode;
+  });
 }
+
+// --- PWA SERVICE WORKER & INSTALACIÓN ---
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  const installBtn = document.getElementById('btnInstallApp');
+  if (installBtn) installBtn.classList.remove('hidden');
+});
 
 // --- EVENT LISTENERS ---
 document.addEventListener('DOMContentLoaded', () => {
@@ -623,30 +685,34 @@ document.addEventListener('DOMContentLoaded', () => {
   updateAll();
   renderCompareTab();
 
-  // Monto texto + slider
-  const amountInput = document.getElementById('amountInput');
-  const amountSlider = document.getElementById('amountSlider');
+  // Botón instalar app (PWA)
+  const installBtn = document.getElementById('btnInstallApp');
+  if (installBtn) {
+    installBtn.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        installBtn.classList.add('hidden');
+      }
+      deferredInstallPrompt = null;
+    });
+  }
 
+  // Cantidad a solicitar
+  const amountInput = document.getElementById('amountInput');
   amountInput.addEventListener('input', (e) => {
     const raw = parseFormattedNumber(e.target.value);
     state.amount = Math.max(0, raw);
-    e.target.value = formatNumberInput(e.target.value);
-    if (state.amount <= 1000000) amountSlider.value = state.amount;
+    e.target.value = e.target.value ? formatNumberInput(e.target.value) : '';
     updateAll();
   });
 
-  amountSlider.addEventListener('input', (e) => {
-    state.amount = Number(e.target.value);
-    amountInput.value = formatNumberInput(state.amount);
-    updateAll();
-  });
-
-  // Chips rápidos de monto
+  // Chips rápidos de cantidad (10 mil, 25 mil, 50 mil, 100 mil, 500 mil)
   document.querySelectorAll('.chip[data-amount]').forEach(chip => {
     chip.addEventListener('click', () => {
       state.amount = Number(chip.dataset.amount);
       amountInput.value = formatNumberInput(state.amount);
-      amountSlider.value = state.amount;
       updateAll();
     });
   });
@@ -718,7 +784,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Seguro, ahorro, comisión e ingreso
+  // Seguros, ahorro, comisión e ingreso
   document.getElementById('insuranceInput').addEventListener('input', (e) => {
     state.insurance = Math.max(0, Number(e.target.value) || 0);
     updateAll();
@@ -784,15 +850,14 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   });
 
-  // Acciones: Guardar, Copiar WhatsApp, Imprimir, Demo y Reset
-  document.getElementById('btnSaveScenario').addEventListener('click', () => saveCurrentScenario());
-  document.getElementById('btnDemoCoopVsBank').addEventListener('click', loadCoopVsBankDemo);
-  document.getElementById('btnLoadComparisonExample').addEventListener('click', loadCoopVsBankDemo);
+  // Acciones: Guardar, Borrar todos, Copiar WhatsApp, Imprimir, Scroll y Reset
+  document.getElementById('btnSaveScenario').addEventListener('click', saveCurrentScenario);
 
   document.getElementById('btnClearScenarios').addEventListener('click', () => {
     savedScenarios = [];
-    localStorage.removeItem('hn_loan_scenarios');
+    persistScenarios();
     renderCompareTab();
+    showToast('Lista de préstamos borrada');
   });
 
   document.getElementById('btnCopyWhatsapp').addEventListener('click', () => {
@@ -800,21 +865,21 @@ document.addEventListener('DOMContentLoaded', () => {
     const sim = lastSimulation.sim;
     const first = sim.rows[0] || { installment: 0 };
     const freqNames = { monthly: 'Mensual', biweekly: 'Quincenal', weekly: 'Semanal' };
-    const sysNames = { french: 'Cuota Nivelada', german: 'Cuota Decreciente', flat: 'Tasa Plana (Flat)' };
+    const sysNames = { french: 'Cuota Nivelada', german: 'Cuota Decreciente' };
 
     const text = [
-      `📊 *SIMULACIÓN DE PRÉSTAMO*`,
-      `• *Monto:* ${formatLempira(state.amount)}`,
+      `📊 *CÁLCULO DE PRÉSTAMO*`,
+      `• *Cantidad:* ${formatLempira(state.amount)}`,
       `• *Plazo:* ${sim.actualPeriods} cuotas (${freqNames[state.frequency]})`,
       `• *Tasa:* ${state.rate}% ${state.rateType === 'annual' ? 'anual' : 'mensual'} (${sysNames[state.amortSystem]})`,
-      `• *Cuota estimada:* ${formatLempira(first.installment)}`,
+      `• *Cuota ${freqNames[state.frequency]}:* ${formatLempira(first.installment)}`,
       `• *Total intereses:* ${formatLempira(sim.totalInterest)}`,
-      sim.totalSavings > 0 ? `• *Ahorro acumulado al final:* ${formatLempira(sim.totalSavings)}` : null,
+      sim.totalSavings > 0 ? `• *Ahorro acumulado:* ${formatLempira(sim.totalSavings)}` : null,
       `• *Total a pagar:* ${formatLempira(sim.totalCreditCost)}`
     ].filter(Boolean).join('\n');
 
     navigator.clipboard.writeText(text).then(() => {
-      showToast('¡Cotización copiada! Lista para pegar en WhatsApp');
+      showToast('Resumen copiado para compartir');
     }).catch(() => {
       showToast('No se pudo copiar automáticamente');
     });
@@ -823,7 +888,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btnPrint').addEventListener('click', () => window.print());
 
   document.getElementById('btnScrollToResults').addEventListener('click', () => {
-    document.querySelector('.panel-results').scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth' });
   });
 
   document.getElementById('btnReset').addEventListener('click', () => {
@@ -837,7 +902,7 @@ document.addEventListener('DOMContentLoaded', () => {
       startDate: new Date().toISOString().split('T')[0],
       amortSystem: 'french',
       insurance: 0,
-      insuranceType: 'percent_annual',
+      insuranceType: 'fixed',
       savings: 0,
       commission: 0,
       commissionType: 'percent',
