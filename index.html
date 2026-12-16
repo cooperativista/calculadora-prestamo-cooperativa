@@ -22,7 +22,7 @@
   <header class="topbar">
     <div class="app-container topbar-inner">
       <div class="brand">
-        <img src="icon-192.png" alt="Logo Calculadora de Préstamos" class="brand-logo" width="40" height="40" />
+        <img src="icon-192.png" alt="Logo Calculadora de Préstamos" class="brand-logo" width="36" height="36" />
         <div class="brand-text">
           <h1 class="brand-title">Calculadora de Préstamos</h1>
           <p class="brand-subtitle">Fácil y rápido</p>
@@ -30,10 +30,10 @@
       </div>
 
       <div class="topbar-actions no-print">
-        <button type="button" id="btnInstallApp" class="btn btn-soft-primary btn-sm hidden" title="Instalar aplicación en tu celular">
-          Instalar app
+        <button type="button" id="btnInstallApp" class="btn btn-soft-primary btn-xs hidden" title="Instalar aplicación en tu celular">
+          Instalar
         </button>
-        <button type="button" id="btnReset" class="btn btn-ghost btn-sm" title="Restablecer valores">
+        <button type="button" id="btnReset" class="btn btn-ghost btn-xs" title="Restablecer valores">
           Reiniciar
         </button>
       </div>
@@ -66,6 +66,7 @@
             aria-label="Cantidad a solicitar en Lempiras"
           />
         </div>
+        <!-- 5 cantidades rápidas alineadas en 1 sola fila -->
         <div class="quick-chips no-print" aria-label="Cantidades rápidas">
           <button type="button" class="chip" data-amount="10000">L. 10 mil</button>
           <button type="button" class="chip" data-amount="25000">L. 25 mil</button>
@@ -147,12 +148,12 @@
           <span class="step-badge step-badge-outline">2</span>
           <div class="accordion-text">
             <span class="accordion-title">Opciones Avanzadas</span>
-            <span class="accordion-subtitle">Sistema de cuota, seguro, comisión, ahorro y capacidad de pago</span>
+            <span class="accordion-subtitle">Sistema de cuota, seguro, comisión, ahorro e ingreso</span>
           </div>
         </div>
         <div class="accordion-right">
           <span id="advancedActiveBadge" class="badge-active hidden">Activo</span>
-          <svg class="chevron-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg class="chevron-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="6 9 12 15 18 9"></polyline>
           </svg>
         </div>
@@ -266,7 +267,7 @@
       </div>
     </section>
 
-    <!-- APARTADO 3: RESULTADOS -->
+    <!-- APARTADO 3: RESULTADOS (CONTRAÍDO POR DEFECTO, MUESTRA SOLO LA CUOTA) -->
     <section class="card hero-result-card" id="resultsSection" aria-label="Resultados de la cuota">
       <div class="hero-top">
         <div class="hero-main-col">
@@ -274,169 +275,154 @@
           <div class="hero-amount tabular" id="heroPaymentAmount">L. 2,496.21</div>
           <p class="hero-subamount hidden" id="heroDecreasingNote"></p>
         </div>
-        <div class="hero-badge-system" id="systemSummaryBadge">Cuota Nivelada</div>
-      </div>
 
-      <!-- Desglose transparente de la cuota -->
-      <div class="breakdown-strip" id="breakdownStrip">
-        <div class="breakdown-item">
-          <span class="dot dot-principal"></span>
-          <span>Capital + Interés: <strong class="tabular" id="bdBase">L. 2,496.21</strong></span>
-        </div>
-        <div class="breakdown-item hidden" id="bdInsuranceWrap">
-          <span class="dot dot-insurance"></span>
-          <span>Seguros: <strong class="tabular" id="bdInsurance">L. 0.00</strong></span>
-        </div>
-        <div class="breakdown-item hidden" id="bdSavingsWrap">
-          <span class="dot dot-savings"></span>
-          <span>Tu Ahorro: <strong class="tabular" id="bdSavings">L. 0.00</strong></span>
-        </div>
-      </div>
-
-      <!-- Semáforo de Salud Financiera -->
-      <div class="health-banner hidden" id="healthBanner">
-        <div class="health-header">
-          <span class="health-indicator"></span>
-          <strong id="healthTitle">Cuota Saludable</strong>
-          <span class="health-ratio tabular" id="healthRatioBadge">14%</span>
-        </div>
-        <p class="health-desc" id="healthDesc">Tu cuota está dentro del límite recomendado.</p>
-      </div>
-
-      <!-- Tarjetas secundarias de KPIs -->
-      <div class="kpi-grid">
-        <div class="kpi-box">
-          <span class="kpi-label">Total Intereses</span>
-          <span class="kpi-value tabular" id="kpiTotalInterest">L. 9,908.93</span>
-        </div>
-        <div class="kpi-box">
-          <span class="kpi-label">Total a Pagar</span>
-          <span class="kpi-value tabular" id="kpiTotalPaid">L. 59,908.93</span>
-        </div>
-        <div class="kpi-box" id="kpiThirdBox">
-          <span class="kpi-label" id="kpiThirdLabel">Neto a Recibir</span>
-          <span class="kpi-value tabular" id="kpiThirdValue">L. 50,000.00</span>
-        </div>
-        <div class="kpi-box">
-          <span class="kpi-label">Último Pago (<span id="kpiCountLabel">24 cuotas</span>)</span>
-          <span class="kpi-value tabular" id="kpiEndDate">--</span>
-        </div>
-      </div>
-
-      <!-- Gráfico Visual de Distribución -->
-      <div class="chart-section">
-        <div class="donut-container">
-          <svg viewBox="0 0 120 120" class="donut-svg" aria-label="Distribución del préstamo">
-            <circle cx="60" cy="60" r="46" fill="transparent" stroke="#E6F7EE" stroke-width="14"></circle>
-            <circle id="ringPrincipal" cx="60" cy="60" r="46" fill="transparent" stroke="#00B050" stroke-width="14" stroke-dasharray="289.03" stroke-dashoffset="0" transform="rotate(-90 60 60)"></circle>
-            <circle id="ringInterest" cx="60" cy="60" r="46" fill="transparent" stroke="#006B30" stroke-width="14" stroke-dasharray="289.03" stroke-dashoffset="289.03" transform="rotate(-90 60 60)"></circle>
-            <circle id="ringSavings" cx="60" cy="60" r="46" fill="transparent" stroke="#0EA5E9" stroke-width="14" stroke-dasharray="289.03" stroke-dashoffset="289.03" transform="rotate(-90 60 60)"></circle>
+        <button
+          type="button"
+          id="btnToggleResultDetails"
+          class="btn-expand-result no-print"
+          aria-expanded="false"
+          aria-controls="resultDetailsCollapsible"
+        >
+          <span id="toggleResultLabel">Ver detalle</span>
+          <svg class="chevron-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
           </svg>
-          <div class="donut-center">
-            <span class="donut-pct tabular" id="donutCapitalPct">83%</span>
-            <span class="donut-lbl">Capital</span>
-          </div>
-        </div>
-
-        <div class="chart-legend">
-          <div class="legend-row">
-            <div class="legend-left">
-              <span class="legend-swatch swatch-principal"></span>
-              <span>Capital solicitado</span>
-            </div>
-            <strong class="tabular" id="legendPrincipalPct">83.5%</strong>
-          </div>
-          <div class="legend-row">
-            <div class="legend-left">
-              <span class="legend-swatch swatch-interest"></span>
-              <span>Intereses y cargos</span>
-            </div>
-            <strong class="tabular" id="legendInterestPct">16.5%</strong>
-          </div>
-          <div class="legend-row hidden" id="legendSavingsRow">
-            <div class="legend-left">
-              <span class="legend-swatch swatch-savings"></span>
-              <span>Tu ahorro acumulado</span>
-            </div>
-            <strong class="tabular" id="legendSavingsPct">0.0%</strong>
-          </div>
-        </div>
+        </button>
       </div>
 
-      <!-- Botones de Acción Práctica -->
-      <div class="action-bar no-print">
-        <button type="button" id="btnSaveScenario" class="btn btn-primary btn-full">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-          <span>Guardar para comparar</span>
-        </button>
-        <div class="action-row-2">
-          <button type="button" id="btnCopyWhatsapp" class="btn btn-outline">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            <span>Copiar resumen</span>
+      <!-- CONTENIDO DESPLEGABLE DEL RESULTADO -->
+      <div id="resultDetailsCollapsible" class="result-details-body" hidden>
+        <div class="system-tag-row">
+          <span class="hero-badge-system" id="systemSummaryBadge">Cuota Nivelada</span>
+        </div>
+
+        <!-- Desglose transparente de la cuota -->
+        <div class="breakdown-strip" id="breakdownStrip">
+          <div class="breakdown-item">
+            <span class="dot dot-principal"></span>
+            <span>Capital + Interés: <strong class="tabular" id="bdBase">L. 2,496.21</strong></span>
+          </div>
+          <div class="breakdown-item hidden" id="bdInsuranceWrap">
+            <span class="dot dot-insurance"></span>
+            <span>Seguros: <strong class="tabular" id="bdInsurance">L. 0.00</strong></span>
+          </div>
+          <div class="breakdown-item hidden" id="bdSavingsWrap">
+            <span class="dot dot-savings"></span>
+            <span>Tu Ahorro: <strong class="tabular" id="bdSavings">L. 0.00</strong></span>
+          </div>
+        </div>
+
+        <!-- Semáforo de Salud Financiera -->
+        <div class="health-banner hidden" id="healthBanner">
+          <div class="health-header">
+            <span class="health-indicator"></span>
+            <strong id="healthTitle">Cuota Saludable</strong>
+            <span class="health-ratio tabular" id="healthRatioBadge">14%</span>
+          </div>
+          <p class="health-desc" id="healthDesc">Tu cuota está dentro del límite recomendado.</p>
+        </div>
+
+        <!-- Tarjetas secundarias de KPIs -->
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <span class="kpi-label">Total Intereses</span>
+            <span class="kpi-value tabular" id="kpiTotalInterest">L. 9,908.93</span>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">Total a Pagar</span>
+            <span class="kpi-value tabular" id="kpiTotalPaid">L. 59,908.93</span>
+          </div>
+          <div class="kpi-box" id="kpiThirdBox">
+            <span class="kpi-label" id="kpiThirdLabel">Neto a Recibir</span>
+            <span class="kpi-value tabular" id="kpiThirdValue">L. 50,000.00</span>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">Último Pago (<span id="kpiCountLabel">24 cuotas</span>)</span>
+            <span class="kpi-value tabular" id="kpiEndDate">--</span>
+          </div>
+        </div>
+
+        <!-- Gráfico Visual de Distribución -->
+        <div class="chart-section">
+          <div class="donut-container">
+            <svg viewBox="0 0 120 120" class="donut-svg" aria-label="Distribución del préstamo">
+              <circle cx="60" cy="60" r="46" fill="transparent" stroke="#E6F7EE" stroke-width="14"></circle>
+              <circle id="ringPrincipal" cx="60" cy="60" r="46" fill="transparent" stroke="#00B050" stroke-width="14" stroke-dasharray="289.03" stroke-dashoffset="0" transform="rotate(-90 60 60)"></circle>
+              <circle id="ringInterest" cx="60" cy="60" r="46" fill="transparent" stroke="#006B30" stroke-width="14" stroke-dasharray="289.03" stroke-dashoffset="289.03" transform="rotate(-90 60 60)"></circle>
+              <circle id="ringSavings" cx="60" cy="60" r="46" fill="transparent" stroke="#0EA5E9" stroke-width="14" stroke-dasharray="289.03" stroke-dashoffset="289.03" transform="rotate(-90 60 60)"></circle>
+            </svg>
+            <div class="donut-center">
+              <span class="donut-pct tabular" id="donutCapitalPct">83%</span>
+              <span class="donut-lbl">Capital</span>
+            </div>
+          </div>
+
+          <div class="chart-legend">
+            <div class="legend-row">
+              <div class="legend-left">
+                <span class="legend-swatch swatch-principal"></span>
+                <span>Capital solicitado</span>
+              </div>
+              <strong class="tabular" id="legendPrincipalPct">83.5%</strong>
+            </div>
+            <div class="legend-row">
+              <div class="legend-left">
+                <span class="legend-swatch swatch-interest"></span>
+                <span>Intereses y cargos</span>
+              </div>
+              <strong class="tabular" id="legendInterestPct">16.5%</strong>
+            </div>
+            <div class="legend-row hidden" id="legendSavingsRow">
+              <div class="legend-left">
+                <span class="legend-swatch swatch-savings"></span>
+                <span>Tu ahorro acumulado</span>
+              </div>
+              <strong class="tabular" id="legendSavingsPct">0.0%</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botones de Acción Práctica -->
+        <div class="action-bar no-print">
+          <button type="button" id="btnSaveScenario" class="btn btn-primary btn-full">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+            <span>Guardar para comparar</span>
           </button>
-          <button type="button" id="btnPrint" class="btn btn-outline">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-            <span>Imprimir / PDF</span>
-          </button>
+          <div class="action-row-2">
+            <button type="button" id="btnCopyWhatsapp" class="btn btn-outline">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>Copiar resumen</span>
+            </button>
+            <button type="button" id="btnPrint" class="btn btn-outline">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              <span>Imprimir / PDF</span>
+            </button>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- APARTADO 4: TABLA DE AMORTIZACIÓN Y PRÉSTAMOS GUARDADOS / COMPARADOR -->
-    <section class="card" aria-label="Detalle y comparación de préstamos">
-      <div class="tabs-header no-print" role="tablist">
+    <!-- APARTADO 4: TABLA DE PAGOS, SIMULAR ABONO Y GUARDADOS -->
+    <section class="card" aria-label="Detalle, simulación y comparación de préstamos">
+      <div class="tabs-header-3 no-print" role="tablist">
         <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="amortizationTab">
           Tabla de Pagos
         </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="simulateTab">
+          Simular Abono
+        </button>
         <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="compareTab">
-          Guardados y Comparar <span class="tab-counter" id="compareCounter">0</span>
+          Guardados <span class="tab-counter" id="compareCounter">0</span>
         </button>
       </div>
 
-      <!-- PESTAÑA 1: TABLA DE AMORTIZACIÓN + ABONO EXTRAORDINARIO -->
+      <!-- PESTAÑA 1: TABLA DE PAGOS (SOLO TABLA COMPACTA CON COLUMNAS SEPARADAS Y TOTALES) -->
       <div id="amortizationTab" class="tab-panel">
-        <!-- Simulador de Abono Extraordinario -->
-        <div class="extra-payment-box no-print">
-          <div class="extra-header">
-            <div>
-              <h3 class="extra-title">Simular Abono Extra a Capital</h3>
-              <p class="extra-desc">Mira cuánto ahorras si abonas directo al capital</p>
-            </div>
-            <button type="button" id="btnClearExtra" class="btn-link hidden">Quitar abono</button>
-          </div>
-
-          <div class="extra-grid">
-            <div>
-              <label for="extraAmountInput" class="mini-label">Monto extra (L.)</label>
-              <input type="number" id="extraAmountInput" inputmode="decimal" class="form-control form-control-sm tabular" min="0" step="500" placeholder="Ej. 5,000" />
-            </div>
-            <div>
-              <label for="extraPeriodInput" class="mini-label">En cuota #</label>
-              <input type="number" id="extraPeriodInput" inputmode="numeric" class="form-control form-control-sm tabular" min="1" value="6" />
-            </div>
-            <div>
-              <label for="extraModeSelect" class="mini-label">Modalidad</label>
-              <select id="extraModeSelect" class="form-select form-select-sm">
-                <option value="once">Abono único</option>
-                <option value="recurring">Desde esa cuota en adelante</option>
-              </select>
-            </div>
-            <div>
-              <label for="extraGoalSelect" class="mini-label">Efecto</label>
-              <select id="extraGoalSelect" class="form-select form-select-sm">
-                <option value="reduce_term">Reducir plazo</option>
-                <option value="reduce_payment">Reducir cuota</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="extra-result-banner hidden" id="extraSavingsBanner">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-            <span id="extraSavingsText"></span>
-          </div>
+        <div class="active-extra-pill hidden no-print" id="tableExtraNotice">
+          <span>Incluye abono extra a capital</span>
+          <button type="button" id="btnClearExtraFromTable" class="btn-link">Quitar</button>
         </div>
 
-        <!-- Tabla -->
         <div class="table-responsive">
           <table class="amort-table">
             <thead>
@@ -446,55 +432,119 @@
                 <th class="text-right">Cuota</th>
                 <th class="text-right">Capital</th>
                 <th class="text-right">Interés</th>
-                <th class="text-right">Seg./Ahorro</th>
+                <th class="text-right">Seguro</th>
+                <th class="text-right">Ahorro</th>
                 <th class="text-right">Saldo</th>
               </tr>
             </thead>
             <tbody id="amortTableBody"></tbody>
+            <tfoot id="amortTableFoot"></tfoot>
           </table>
         </div>
 
         <div class="table-footer no-print" id="tableExpandWrap">
-          <button type="button" id="btnToggleAllRows" class="btn btn-soft-primary btn-sm">
+          <button type="button" id="btnToggleAllRows" class="btn btn-soft-primary btn-xs">
             Ver todas las cuotas
           </button>
         </div>
       </div>
 
-      <!-- PESTAÑA 2: PRÉSTAMOS GUARDADOS EN MEMORIA Y COMPARADOR -->
+      <!-- PESTAÑA 2: SIMULAR ABONO A CAPITAL -->
+      <div id="simulateTab" class="tab-panel hidden">
+        <div class="section-intro-row">
+          <div>
+            <h3 class="extra-title">Simular Abono a Capital</h3>
+            <p class="extra-desc">Descubre cuánto ahorras en intereses si abonás a capital</p>
+          </div>
+          <button type="button" id="btnClearExtra" class="btn-link hidden">Quitar abono</button>
+        </div>
+
+        <div class="extra-payment-box">
+          <div class="extra-grid">
+            <div>
+              <label for="extraAmountInput" class="mini-label">Cantidad extra</label>
+              <div class="input-currency-wrap input-currency-xs">
+                <span class="currency-prefix">L.</span>
+                <input
+                  type="number"
+                  id="extraAmountInput"
+                  inputmode="decimal"
+                  class="form-control form-control-sm tabular"
+                  min="0"
+                  step="500"
+                  placeholder="Ej. 5,000"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label for="extraPeriodInput" class="mini-label">En cuota #</label>
+              <input
+                type="number"
+                id="extraPeriodInput"
+                inputmode="numeric"
+                class="form-control form-control-sm tabular"
+                min="1"
+                value="6"
+              />
+            </div>
+
+            <div class="extra-col-span-2">
+              <label for="extraModeSelect" class="mini-label">Frecuencia</label>
+              <select id="extraModeSelect" class="form-select form-select-sm">
+                <option value="once">Abono único</option>
+                <option value="recurring">Desde esa cuota en adelante</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="extra-result-banner hidden" id="extraSavingsBanner">
+            <div class="extra-banner-top">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              <span id="extraSavingsText"></span>
+            </div>
+            <div class="extra-compare-mini tabular" id="extraCompareMini"></div>
+            <button type="button" id="btnGoToTable" class="btn btn-soft-primary btn-xs btn-full" style="margin-top: 8px;">
+              Ver en Tabla de Pagos
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PESTAÑA 3: PRÉSTAMOS GUARDADOS Y TABLA DE COMPARACIÓN -->
       <div id="compareTab" class="tab-panel hidden">
         <div class="compare-header-row">
           <div>
             <h3 class="extra-title">Tus Préstamos Guardados</h3>
-            <p class="extra-desc">Se conservan en este dispositivo para revisarlos o compararlos cuando vuelvas</p>
+            <p class="extra-desc">Compara hasta 3 opciones y elige la mejor</p>
           </div>
           <button type="button" id="btnClearScenarios" class="btn-link hidden">Borrar todos</button>
         </div>
 
         <div id="compareEmptyState" class="empty-state">
           <p>Aún no tienes préstamos guardados.</p>
-          <p class="empty-sub">Calcula una opción y presiona <strong>"Guardar para comparar"</strong> para tenerla siempre a la mano.</p>
+          <p class="empty-sub">Calcula una opción, abre <strong>"Ver detalle"</strong> y presiona <strong>"Guardar para comparar"</strong>.</p>
         </div>
 
-        <!-- Lista de tarjetas detalladas de préstamos guardados -->
+        <!-- Lista ordenada de tarjetas de préstamos guardados -->
         <div id="savedCardsList" class="saved-cards-list"></div>
 
-        <!-- Tabla comparativa lado a lado (cuando hay 2 o más guardados) -->
+        <!-- Tabla de Comparación (cuando hay 2 o 3 guardados) -->
         <div id="compareMatrixSection" class="compare-matrix-section hidden">
-          <h4 class="matrix-title">Comparación Lado a Lado</h4>
-          <div id="compareTableWrap" class="table-responsive"></div>
+          <h4 class="matrix-title">Tabla de Comparación</h4>
+          <div id="compareTableWrap" class="compare-table-wrap"></div>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- Barra fija inferior en móvil para visibilidad inmediata -->
+  <!-- Barra fija inferior en móvil -->
   <div class="mobile-sticky-bar no-print" id="mobileStickyBar">
     <div class="sticky-info">
       <span class="sticky-lbl" id="stickyFreqLabel">Cuota Mensual</span>
       <strong class="sticky-val tabular" id="stickyAmount">L. 2,496.21</strong>
     </div>
-    <button type="button" id="btnScrollToResults" class="btn btn-primary btn-sm">Ver resultado</button>
+    <button type="button" id="btnScrollToResults" class="btn btn-primary btn-xs">Ver cuota</button>
   </div>
 
   <!-- Toast de notificación -->
@@ -502,8 +552,8 @@
 
   <footer class="footer no-print">
     <div class="app-container footer-inner">
-      <p>Calculadora de Préstamos • Moneda: Lempira Hondureño (L.)</p>
-      <p class="footer-note">Cálculos referenciales para planificación financiera.</p>
+      <p>Los valores mostrados son referenciales</p>
+      <p class="footer-rights">Todos los Derechos Reservados | El Cooperativista 2027</p>
     </div>
   </footer>
 

@@ -3,7 +3,7 @@
  * Aplicación web instalable (PWA) optimizada para celulares.
  */
 
-const STORAGE_KEY = 'hn_calc_prestamos_guardados_v1';
+const STORAGE_KEY = 'hn_calc_prestamos_guardados_v3';
 
 const state = {
   amount: 50000,
@@ -24,7 +24,6 @@ const state = {
   extraAmount: 0,
   extraPeriod: 6,
   extraMode: 'once',         // 'once' | 'recurring'
-  extraGoal: 'reduce_term',  // 'reduce_term' | 'reduce_payment'
   showAllRows: false
 };
 
@@ -64,7 +63,7 @@ function formatDateShort(dateObj) {
   const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   const day = String(dateObj.getDate()).padStart(2, '0');
   const month = months[dateObj.getMonth()];
-  const year = dateObj.getFullYear();
+  const year = String(dateObj.getFullYear()).slice(-2);
   return `${day} ${month} ${year}`;
 }
 
@@ -113,6 +112,7 @@ function computeSchedule(cfg, withExtra) {
 
   let balance = financedPrincipal;
   const rows = [];
+  let totalInstallmentsSum = 0;
   let totalInterest = 0;
   let totalInsurance = 0;
   let totalSavings = 0;
@@ -124,23 +124,22 @@ function computeSchedule(cfg, withExtra) {
     return bal * ((r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1));
   };
 
-  let frenchBasePayment = calcFrenchPayment(balance, periodicRate, totalPeriods);
+  const frenchBasePayment = calcFrenchPayment(balance, periodicRate, totalPeriods);
   const germanFixedPrincipal = financedPrincipal / totalPeriods;
 
   for (let period = 1; period <= totalPeriods; period++) {
     if (balance <= 0.005) break;
 
-    let interest = balance * periodicRate;
+    const interest = balance * periodicRate;
     let scheduledPrincipal = 0;
 
     if (state.amortSystem === 'german') {
       scheduledPrincipal = Math.min(balance, germanFixedPrincipal);
     } else {
-      // Cuota Nivelada
       scheduledPrincipal = Math.min(balance, Math.max(0, frenchBasePayment - interest));
     }
 
-    // Abono extraordinario a capital
+    // Abono extraordinario a capital (siempre reduce plazo)
     let extraApplied = 0;
     if (withExtra && state.extraAmount > 0) {
       const appliesThisPeriod =
@@ -158,7 +157,7 @@ function computeSchedule(cfg, withExtra) {
       totalPrincipalStep = balance;
     }
 
-    // Seguros (predeterminado: L. fijo / cuota)
+    // Seguros (L. fijo / cuota por defecto)
     const insuranceStep = state.insuranceType === 'fixed'
       ? state.insurance
       : balance * ((state.insurance / 100) / periodsPerYear);
@@ -168,13 +167,9 @@ function computeSchedule(cfg, withExtra) {
 
     balance = Math.max(0, balance - totalPrincipalStep);
 
-    if (withExtra && extraApplied > 0 && state.extraGoal === 'reduce_payment' && state.amortSystem === 'french' && balance > 0) {
-      const remainingPeriods = totalPeriods - period;
-      frenchBasePayment = calcFrenchPayment(balance, periodicRate, remainingPeriods);
-    }
-
     const totalInstallment = totalPrincipalStep + interest + insuranceStep + savingsStep;
 
+    totalInstallmentsSum += totalInstallment;
     totalInterest += interest;
     totalInsurance += insuranceStep;
     totalSavings += savingsStep;
@@ -197,16 +192,25 @@ function computeSchedule(cfg, withExtra) {
   const upfrontComm = state.commissionMode === 'deducted' ? commValue : 0;
   const totalCreditCost = totalPrincipalPaid + totalInterest + totalInsurance + upfrontComm;
 
+  // Duración en días para comparar tiempo exacto entre distintas frecuencias
+  const [sy, sm, sd] = state.startDate.split('-').map(Number);
+  const startObj = new Date(sy, (sm || 1) - 1, sd || 1);
+  const endObj = rows.length > 0 ? rows[rows.length - 1].date : startObj;
+  const durationDays = Math.max(1, Math.round((endObj - startObj) / (1000 * 60 * 60 * 24)));
+
   return {
     rows,
     financedPrincipal,
     netDisbursed,
     commValue,
+    totalInstallmentsSum,
+    totalPrincipalPaid,
     totalInterest,
     totalInsurance,
     totalSavings,
     totalCreditCost,
-    actualPeriods: rows.length
+    actualPeriods: rows.length,
+    durationDays
   };
 }
 
@@ -224,7 +228,7 @@ function updateAll() {
     eqEl.innerHTML = `Equivale al <strong>${annualEq}% anual</strong> sobre saldo`;
   }
 
-  // Prefijo de Seguros (L. por defecto, % si cambia a porcentaje anual)
+  // Prefijo de Seguros
   document.getElementById('insurancePrefix').textContent = state.insuranceType === 'fixed' ? 'L.' : '%';
 
   // Badge de opciones avanzadas
@@ -244,7 +248,6 @@ function updateAll() {
   const firstRow = sim.rows[0] || { installment: 0, baseInstallment: 0, insurance: 0, savings: 0 };
   const lastRow = sim.rows[sim.rows.length - 1] || firstRow;
 
-  // Etiquetas
   const freqNames = { monthly: 'Mensual', biweekly: 'Quincenal', weekly: 'Semanal' };
   const sysNames = { french: 'Cuota Nivelada', german: 'Cuota Decreciente' };
 
@@ -263,7 +266,7 @@ function updateAll() {
   } else if (state.frequency !== 'monthly') {
     const mult = state.frequency === 'biweekly' ? 2 : 4.3333;
     decNote.classList.remove('hidden');
-    decNote.textContent = `Equivalente aproximado de ${formatLempira(firstRow.installment * mult)} al mes`;
+    decNote.textContent = `Equivalente aprox. de ${formatLempira(firstRow.installment * mult)} al mes`;
   } else {
     decNote.classList.add('hidden');
   }
@@ -341,28 +344,43 @@ function updateAll() {
   // Gráfico Donut SVG
   updateDonutChart(sim);
 
-  // Banner Abono Extraordinario
+  // Simular Abono a Capital (pestaña independiente + aviso en tabla)
   const extraBanner = document.getElementById('extraSavingsBanner');
   const btnClearExtra = document.getElementById('btnClearExtra');
+  const tableExtraNotice = document.getElementById('tableExtraNotice');
+
   if (state.extraAmount > 0) {
     btnClearExtra.classList.remove('hidden');
+    tableExtraNotice.classList.remove('hidden');
     const savedMoney = Math.max(0, baseline.totalInterest - sim.totalInterest);
     const savedPeriods = Math.max(0, baseline.actualPeriods - sim.actualPeriods);
     extraBanner.classList.remove('hidden');
     document.getElementById('extraSavingsText').innerHTML =
       `Ahorras <strong>${formatLempira(savedMoney)}</strong> en intereses` +
       (savedPeriods > 0 ? ` y reduces <strong>${savedPeriods} cuota(s)</strong>.` : '.');
+
+    document.getElementById('extraCompareMini').innerHTML = `
+      <div>
+        <span style="display:block;color:#475569;">Sin abono:</span>
+        <strong>${baseline.actualPeriods} cuotas</strong> (${formatLempira(baseline.totalInterest)} int.)
+      </div>
+      <div>
+        <span style="display:block;color:#006B30;">Con abono:</span>
+        <strong>${sim.actualPeriods} cuotas</strong> (${formatLempira(sim.totalInterest)} int.)
+      </div>
+    `;
   } else {
     btnClearExtra.classList.add('hidden');
+    tableExtraNotice.classList.add('hidden');
     extraBanner.classList.add('hidden');
   }
 
-  // Tabla de Amortización
+  // Tabla de Pagos
   renderAmortizationTable(sim);
 }
 
 function updateDonutChart(sim) {
-  const circumference = 2 * Math.PI * 46; // ~289.03
+  const circumference = 2 * Math.PI * 46;
   const principalVal = state.amount;
   const interestAndFeesVal = Math.max(0, sim.totalCreditCost - principalVal);
   const savingsVal = sim.totalSavings;
@@ -404,11 +422,11 @@ function updateDonutChart(sim) {
 
 function renderAmortizationTable(sim) {
   const tbody = document.getElementById('amortTableBody');
+  const tfoot = document.getElementById('amortTableFoot');
   const limit = state.showAllRows ? sim.rows.length : Math.min(12, sim.rows.length);
   const visibleRows = sim.rows.slice(0, limit);
 
   tbody.innerHTML = visibleRows.map(r => {
-    const extraCharges = r.insurance + r.savings;
     const extraBadge = r.extraApplied > 0
       ? `<span class="badge-extra-row">+${formatLempira(r.extraApplied)}</span>`
       : '';
@@ -419,11 +437,26 @@ function renderAmortizationTable(sim) {
         <td class="text-right"><strong>${formatLempira(r.installment)}</strong></td>
         <td class="text-right">${formatLempira(r.principal)}${extraBadge}</td>
         <td class="text-right">${formatLempira(r.interest)}</td>
-        <td class="text-right">${formatLempira(extraCharges)}</td>
+        <td class="text-right">${formatLempira(r.insurance)}</td>
+        <td class="text-right">${formatLempira(r.savings)}</td>
         <td class="text-right">${formatLempira(r.balance)}</td>
       </tr>
     `;
   }).join('');
+
+  // Fila de sumatoria total al final: Cuota, Capital, Interés y Ahorro (sin suma en Seguro ni Saldo)
+  tfoot.innerHTML = `
+    <tr>
+      <td></td>
+      <td>Total</td>
+      <td class="text-right">${formatLempira(sim.totalInstallmentsSum)}</td>
+      <td class="text-right">${formatLempira(sim.totalPrincipalPaid)}</td>
+      <td class="text-right">${formatLempira(sim.totalInterest)}</td>
+      <td class="text-right"></td>
+      <td class="text-right">${formatLempira(sim.totalSavings)}</td>
+      <td class="text-right"></td>
+    </tr>
+  `;
 
   const expandWrap = document.getElementById('tableExpandWrap');
   const expandBtn = document.getElementById('btnToggleAllRows');
@@ -437,13 +470,56 @@ function renderAmortizationTable(sim) {
   }
 }
 
-// --- PRÉSTAMOS GUARDADOS EN MEMORIA Y COMPARADOR ---
+// --- PRÉSTAMOS GUARDADOS, EVALUACIÓN Y TABLA DE COMPARACIÓN ---
 function persistScenarios() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(savedScenarios));
   } catch (e) {
     console.warn('No se pudo guardar en memoria local:', e);
   }
+}
+
+function getEvaluatedAndSortedScenarios() {
+  const items = savedScenarios.map((s, originalIndex) => {
+    const durationDays = s.durationDays || (s.rawState ? s.rawState.term * 30 : 365);
+    return { ...s, originalIndex, durationDays, badges: [], bestRank: 99 };
+  });
+
+  if (items.length >= 2) {
+    const minTotalPaid = Math.min(...items.map(i => i.totalPaid));
+    const minInstallment = Math.min(...items.map(i => i.installment));
+    const minDuration = Math.min(...items.map(i => i.durationDays));
+
+    items.forEach(item => {
+      // Prioridad 1: Más Económico
+      if (Math.abs(item.totalPaid - minTotalPaid) < 0.01) {
+        item.badges.push({ label: 'Más Económico', cls: 'badge-eval-eco', rank: 1 });
+      }
+      // Prioridad 2: Cuota más baja
+      if (Math.abs(item.installment - minInstallment) < 0.01) {
+        item.badges.push({ label: 'Cuota más baja', cls: 'badge-eval-quota', rank: 2 });
+      }
+      // Prioridad 3: Menos tiempo
+      if (item.durationDays === minDuration) {
+        item.badges.push({ label: 'Menos tiempo', cls: 'badge-eval-time', rank: 3 });
+      }
+      item.bestRank = item.badges.length > 0 ? Math.min(...item.badges.map(b => b.rank)) : 99;
+    });
+
+    // Ordenar: primero quien tenga 3 o 2 de las 3 marcas, y en empate por prioridad:
+    // 1. Más Económico, 2. Cuota más baja, 3. Menos tiempo
+    items.sort((a, b) => {
+      if (b.badges.length !== a.badges.length) {
+        return b.badges.length - a.badges.length;
+      }
+      if (a.bestRank !== b.bestRank) {
+        return a.bestRank - b.bestRank;
+      }
+      return a.totalPaid - b.totalPaid;
+    });
+  }
+
+  return items;
 }
 
 function renderCompareTab() {
@@ -465,20 +541,20 @@ function renderCompareTab() {
   emptyEl.classList.add('hidden');
   clearBtn.classList.remove('hidden');
 
-  const minTotal = Math.min(...savedScenarios.map(s => s.totalPaid));
+  const evaluatedList = getEvaluatedAndSortedScenarios();
 
-  // Tarjetas individuales con todos los datos ingresados + cuota resultante + botón para volver a cargar
-  listEl.innerHTML = savedScenarios.map((s, idx) => {
-    const isBest = savedScenarios.length > 1 && s.totalPaid === minTotal;
+  // Tarjetas individuales (sin "Sistema:" y con cuota fija en 1 sola línea)
+  listEl.innerHTML = evaluatedList.map((s) => {
+    const badgesHtml = s.badges.length > 0
+      ? `<div class="saved-badges-wrap">${s.badges.map(b => `<span class="badge-eval ${b.cls}">${b.label}</span>`).join('')}</div>`
+      : '';
+
     return `
-      <article class="saved-item-card ${isBest ? 'is-best' : ''}">
+      <article class="saved-item-card ${s.badges.length > 0 ? 'is-best' : ''}">
         <div class="saved-item-top">
-          <div>
-            <h4 class="saved-item-title">
-              ${s.name}
-              ${isBest ? '<span class="compare-best-pill">Más económico</span>' : ''}
-            </h4>
-            <span class="saved-item-date">Guardado: ${s.savedAt || 'Reciente'}</span>
+          <div class="saved-title-col">
+            <h4 class="saved-item-title">${s.name}</h4>
+            ${badgesHtml}
           </div>
           <div class="saved-item-quota">
             <span class="saved-quota-lbl">Cuota ${s.freqName || ''}</span>
@@ -490,7 +566,6 @@ function renderCompareTab() {
           <div>Cantidad: <strong>${formatLempira(s.amount)}</strong></div>
           <div>Plazo: <strong>${s.termLabel}</strong></div>
           <div>Tasa: <strong>${s.rateLabel}</strong></div>
-          <div>Sistema: <strong>${s.systemLabel}</strong></div>
           <div>Total Intereses: <strong>${formatLempira(s.totalInterest)}</strong></div>
           <div>Total a Pagar: <strong>${formatLempira(s.totalPaid)}</strong></div>
           ${s.insurance > 0 ? `<div>Seguros: <strong>${s.insuranceType === 'fixed' ? formatLempira(s.insurance) + '/cuota' : s.insurance + '% anual'}</strong></div>` : ''}
@@ -498,10 +573,10 @@ function renderCompareTab() {
         </div>
 
         <div class="saved-item-actions">
-          <button type="button" class="btn btn-soft-primary btn-sm" onclick="loadSavedScenario(${idx})">
+          <button type="button" class="btn btn-soft-primary btn-xs" onclick="loadSavedScenario(${s.originalIndex})">
             Revisar en calculadora
           </button>
-          <button type="button" class="btn-link" onclick="removeScenario(${idx})">
+          <button type="button" class="btn-link" onclick="removeScenario(${s.originalIndex})">
             Eliminar
           </button>
         </div>
@@ -509,18 +584,27 @@ function renderCompareTab() {
     `;
   }).join('');
 
-  // Tabla comparativa lado a lado si hay 2 o más préstamos guardados
-  if (savedScenarios.length >= 2) {
+  // Tabla de Comparación lado a lado (sin fila "Sistema" y con ajuste de texto para ver las 3 opciones juntas)
+  if (evaluatedList.length >= 2) {
     matrixSec.classList.remove('hidden');
-    const headers = savedScenarios.map(s => `
+    const colWidth = `${(75 / evaluatedList.length).toFixed(2)}%`;
+    const colgroupHtml = `
+      <colgroup>
+        <col class="col-metric" />
+        ${evaluatedList.map(() => `<col style="width: ${colWidth};" />`).join('')}
+      </colgroup>
+    `;
+
+    const headers = evaluatedList.map(s => `
       <th>
-        ${s.name}
-        ${s.totalPaid === minTotal ? '<span class="compare-best-pill">Mejor</span>' : ''}
+        <div>${s.name}</div>
+        ${s.badges.map(b => `<span class="badge-eval ${b.cls}" style="margin-top:3px;">${b.label}</span>`).join(' ')}
       </th>
     `).join('');
 
     wrapEl.innerHTML = `
       <table class="compare-table tabular">
+        ${colgroupHtml}
         <thead>
           <tr>
             <th>Dato</th>
@@ -530,35 +614,31 @@ function renderCompareTab() {
         <tbody>
           <tr>
             <td><strong>Cantidad</strong></td>
-            ${savedScenarios.map(s => `<td>${formatLempira(s.amount)}</td>`).join('')}
+            ${evaluatedList.map(s => `<td>${formatLempira(s.amount)}</td>`).join('')}
           </tr>
           <tr>
             <td><strong>Plazo</strong></td>
-            ${savedScenarios.map(s => `<td>${s.termLabel}</td>`).join('')}
+            ${evaluatedList.map(s => `<td>${s.termLabel}</td>`).join('')}
           </tr>
           <tr>
             <td><strong>Tasa</strong></td>
-            ${savedScenarios.map(s => `<td>${s.rateLabel}</td>`).join('')}
-          </tr>
-          <tr>
-            <td><strong>Sistema</strong></td>
-            ${savedScenarios.map(s => `<td>${s.systemLabel}</td>`).join('')}
+            ${evaluatedList.map(s => `<td>${s.rateLabel}</td>`).join('')}
           </tr>
           <tr>
             <td><strong>Cuota</strong></td>
-            ${savedScenarios.map(s => `<td><strong>${formatLempira(s.installment)}</strong></td>`).join('')}
+            ${evaluatedList.map(s => `<td><strong>${formatLempira(s.installment)}</strong></td>`).join('')}
           </tr>
           <tr>
-            <td><strong>Total Intereses</strong></td>
-            ${savedScenarios.map(s => `<td>${formatLempira(s.totalInterest)}</td>`).join('')}
+            <td><strong>Intereses</strong></td>
+            ${evaluatedList.map(s => `<td>${formatLempira(s.totalInterest)}</td>`).join('')}
           </tr>
           <tr>
-            <td><strong>Total a Pagar</strong></td>
-            ${savedScenarios.map(s => `<td><strong>${formatLempira(s.totalPaid)}</strong></td>`).join('')}
+            <td><strong>Total Pagar</strong></td>
+            ${evaluatedList.map(s => `<td><strong>${formatLempira(s.totalPaid)}</strong></td>`).join('')}
           </tr>
           <tr>
-            <td><strong>Ahorro Final</strong></td>
-            ${savedScenarios.map(s => `<td>${formatLempira(s.totalSavings)}</td>`).join('')}
+            <td><strong>Ahorro</strong></td>
+            ${evaluatedList.map(s => `<td>${formatLempira(s.totalSavings)}</td>`).join('')}
           </tr>
         </tbody>
       </table>
@@ -587,27 +667,28 @@ window.removeScenario = function(index) {
 
 function saveCurrentScenario() {
   if (!lastSimulation) return;
-  const sysNames = { french: 'Cuota Nivelada', german: 'Cuota Decreciente' };
+  if (savedScenarios.length >= 3) {
+    showToast('Ya tienes 3 opciones guardadas. Elimina una para guardar otra.');
+    switchTab('compareTab');
+    return;
+  }
+
   const freqNames = { monthly: 'Mensual', biweekly: 'Quincenal', weekly: 'Semanal' };
   const firstRow = lastSimulation.sim.rows[0] || { installment: 0 };
   const nextNumber = savedScenarios.length + 1;
 
-  const now = new Date();
-  const savedAt = `${formatDateShort(now)} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-
-  savedScenarios.unshift({
+  savedScenarios.push({
     id: Date.now(),
     name: `Préstamo #${nextNumber} (${formatLempira(state.amount)})`,
-    savedAt,
     freqName: freqNames[state.frequency],
     amount: state.amount,
     termLabel: `${lastSimulation.sim.actualPeriods} cuotas (${freqNames[state.frequency]})`,
     rateLabel: `${state.rate}% ${state.rateType === 'annual' ? 'anual' : 'mensual'}`,
-    systemLabel: sysNames[state.amortSystem],
     installment: firstRow.installment,
     totalInterest: lastSimulation.sim.totalInterest,
     totalPaid: lastSimulation.sim.totalCreditCost,
     totalSavings: lastSimulation.sim.totalSavings,
+    durationDays: lastSimulation.sim.durationDays,
     insurance: state.insurance,
     insuranceType: state.insuranceType,
     rawState: { ...state }
@@ -615,7 +696,7 @@ function saveCurrentScenario() {
 
   persistScenarios();
   renderCompareTab();
-  showToast('Préstamo guardado en memoria para revisar y comparar');
+  showToast('Guardado en "Guardados" para comparar');
 }
 
 // --- UTILIDADES DE UI ---
@@ -651,6 +732,7 @@ function syncInputsFromState() {
   document.getElementById('incomeInput').value = state.income || '';
   document.getElementById('extraAmountInput').value = state.extraAmount || '';
   document.getElementById('extraPeriodInput').value = state.extraPeriod;
+  document.getElementById('extraModeSelect').value = state.extraMode;
 
   document.querySelectorAll('[data-term-unit]').forEach(b => b.classList.toggle('active', b.dataset.termUnit === state.termUnit));
   document.querySelectorAll('[data-rate-type]').forEach(b => b.classList.toggle('active', b.dataset.rateType === state.rateType));
@@ -699,6 +781,17 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Desplegar / contraer detalles de la cuota
+  const toggleResBtn = document.getElementById('btnToggleResultDetails');
+  const resDetailsBody = document.getElementById('resultDetailsCollapsible');
+  const toggleResLabel = document.getElementById('toggleResultLabel');
+  toggleResBtn.addEventListener('click', () => {
+    const expanded = toggleResBtn.getAttribute('aria-expanded') === 'true';
+    toggleResBtn.setAttribute('aria-expanded', String(!expanded));
+    resDetailsBody.hidden = expanded;
+    toggleResLabel.textContent = expanded ? 'Ver detalle' : 'Ocultar detalle';
+  });
+
   // Cantidad a solicitar
   const amountInput = document.getElementById('amountInput');
   amountInput.addEventListener('input', (e) => {
@@ -708,7 +801,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updateAll();
   });
 
-  // Chips rápidos de cantidad (10 mil, 25 mil, 50 mil, 100 mil, 500 mil)
+  // 5 Chips rápidos de cantidad
   document.querySelectorAll('.chip[data-amount]').forEach(chip => {
     chip.addEventListener('click', () => {
       state.amount = Number(chip.dataset.amount);
@@ -816,7 +909,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updateAll();
   });
 
-  // Abono extraordinario
+  // Simular Abono a Capital
   document.getElementById('extraAmountInput').addEventListener('input', (e) => {
     state.extraAmount = Math.max(0, Number(e.target.value) || 0);
     updateAll();
@@ -829,15 +922,15 @@ document.addEventListener('DOMContentLoaded', () => {
     state.extraMode = e.target.value;
     updateAll();
   });
-  document.getElementById('extraGoalSelect').addEventListener('change', (e) => {
-    state.extraGoal = e.target.value;
-    updateAll();
-  });
-  document.getElementById('btnClearExtra').addEventListener('click', () => {
+
+  const clearExtraAction = () => {
     state.extraAmount = 0;
     document.getElementById('extraAmountInput').value = '';
     updateAll();
-  });
+  };
+  document.getElementById('btnClearExtra').addEventListener('click', clearExtraAction);
+  document.getElementById('btnClearExtraFromTable').addEventListener('click', clearExtraAction);
+  document.getElementById('btnGoToTable').addEventListener('click', () => switchTab('amortizationTab'));
 
   // Expandir tabla
   document.getElementById('btnToggleAllRows').addEventListener('click', () => {
@@ -850,7 +943,7 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   });
 
-  // Acciones: Guardar, Borrar todos, Copiar WhatsApp, Imprimir, Scroll y Reset
+  // Acciones
   document.getElementById('btnSaveScenario').addEventListener('click', saveCurrentScenario);
 
   document.getElementById('btnClearScenarios').addEventListener('click', () => {
@@ -865,13 +958,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const sim = lastSimulation.sim;
     const first = sim.rows[0] || { installment: 0 };
     const freqNames = { monthly: 'Mensual', biweekly: 'Quincenal', weekly: 'Semanal' };
-    const sysNames = { french: 'Cuota Nivelada', german: 'Cuota Decreciente' };
 
     const text = [
       `📊 *CÁLCULO DE PRÉSTAMO*`,
       `• *Cantidad:* ${formatLempira(state.amount)}`,
       `• *Plazo:* ${sim.actualPeriods} cuotas (${freqNames[state.frequency]})`,
-      `• *Tasa:* ${state.rate}% ${state.rateType === 'annual' ? 'anual' : 'mensual'} (${sysNames[state.amortSystem]})`,
+      `• *Tasa:* ${state.rate}% ${state.rateType === 'annual' ? 'anual' : 'mensual'}`,
       `• *Cuota ${freqNames[state.frequency]}:* ${formatLempira(first.installment)}`,
       `• *Total intereses:* ${formatLempira(sim.totalInterest)}`,
       sim.totalSavings > 0 ? `• *Ahorro acumulado:* ${formatLempira(sim.totalSavings)}` : null,
@@ -911,7 +1003,6 @@ document.addEventListener('DOMContentLoaded', () => {
       extraAmount: 0,
       extraPeriod: 6,
       extraMode: 'once',
-      extraGoal: 'reduce_term',
       showAllRows: false
     });
     syncInputsFromState();

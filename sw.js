@@ -1,4 +1,4 @@
-const CACHE_NAME = 'calc-prestamos-v2';
+const CACHE_NAME = 'calc-prestamos-v3';
 const ASSETS = [
   './',
   './index.html',
