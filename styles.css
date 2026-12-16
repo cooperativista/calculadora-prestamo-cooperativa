@@ -224,15 +224,15 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
   width: 100%;
   min-width: 0;
 }
 
 .inline-field-row .form-label {
   margin-bottom: 0;
-  flex-shrink: 1;
-  min-width: 0;
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: clamp(0.72rem, 3vw, 0.78rem);
   line-height: 1.15;
 }
@@ -241,11 +241,14 @@ body {
   display: flex;
   align-items: center;
   gap: 5px;
-  flex-shrink: 0;
+  flex: 1;
+  min-width: 0;
 }
 
 .inline-num-input {
-  width: 64px !important;
+  flex: 1;
+  min-width: 52px;
+  width: 100% !important;
   height: 34px !important;
   padding: 0 6px !important;
   text-align: center;
@@ -1022,7 +1025,52 @@ body {
   white-space: nowrap;
 }
 
-/* TABS (3 PESTAÑAS COMPACTAS) */
+/* TABS (3 PESTAÑAS COMPACTAS + FLECHA CONTRAÍBLE) */
+.details-tabs-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+}
+
+.details-tabs-bar .tabs-header-3 {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.btn-toggle-details-card {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 30px;
+  padding: 0;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.btn-toggle-details-card:hover {
+  background: var(--primary-light);
+  border-color: var(--border-strong);
+}
+
+.btn-toggle-details-card[aria-expanded="true"] .chevron-icon {
+  transform: rotate(180deg);
+}
+
+.details-collapsible-body {
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px solid var(--border-color);
+}
+
 .tabs-header-3 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1037,10 +1085,10 @@ body {
   background: transparent;
   border: none;
   font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: clamp(0.7rem, 2.8vw, 0.77rem);
+  font-size: clamp(0.67rem, 2.65vw, 0.75rem);
   font-weight: 700;
   color: var(--text-secondary);
-  padding: 6px 4px;
+  padding: 6px 3px;
   border-radius: 7px;
   cursor: pointer;
   display: inline-flex;
@@ -1543,7 +1591,7 @@ body {
   }
 
   .inline-num-input {
-    width: 56px !important;
+    min-width: 46px;
   }
 }
 
@@ -1556,7 +1604,8 @@ body {
     display: none !important;
   }
 
-  .result-details-body {
+  .result-details-body,
+  .details-collapsible-body {
     display: block !important;
   }
 

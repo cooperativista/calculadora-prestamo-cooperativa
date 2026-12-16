@@ -421,19 +421,37 @@
       </div>
     </section>
 
-    <!-- APARTADO 4: TABLA DE PAGOS, SIMULAR ABONO Y GUARDADOS -->
-    <section class="card" aria-label="Detalle, simulación y comparación de préstamos">
-      <div class="tabs-header-3 no-print" role="tablist">
-        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="amortizationTab">
-          Tabla de Pagos
-        </button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="simulateTab">
-          Simular Abono
-        </button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="compareTab">
-          Guardados <span class="tab-counter" id="compareCounter">0</span>
+    <!-- APARTADO 4: TABLA DE PAGOS, SIMULAR ABONO Y GUARDADOS (CONTRAÍDO POR DEFECTO) -->
+    <section class="card details-accordion-card" aria-label="Detalle, simulación y comparación de préstamos">
+      <div class="details-tabs-bar no-print">
+        <div class="tabs-header-3" role="tablist">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="amortizationTab">
+            Tabla de Pagos
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="simulateTab">
+            Simular Abono
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="compareTab">
+            Guardados <span class="tab-counter" id="compareCounter">0</span>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          id="btnToggleDetailsCard"
+          class="btn-toggle-details-card"
+          aria-expanded="false"
+          aria-controls="detailsTabsBody"
+          aria-label="Desplegar o contraer detalle de pagos"
+          title="Desplegar o contraer"
+        >
+          <svg class="chevron-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
         </button>
       </div>
+
+      <div id="detailsTabsBody" class="details-collapsible-body" hidden>
 
       <!-- PESTAÑA 1: TABLA DE PAGOS (SOLO TABLA COMPACTA CON COLUMNAS SEPARADAS Y TOTALES) -->
       <div id="amortizationTab" class="tab-panel">
@@ -553,6 +571,7 @@
           <h4 class="matrix-title">Tabla de Comparación</h4>
           <div id="compareTableWrap" class="compare-table-wrap"></div>
         </div>
+      </div>
       </div>
     </section>
   </main>

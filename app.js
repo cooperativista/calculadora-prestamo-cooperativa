@@ -708,7 +708,16 @@ function showToast(msg) {
   window._toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
 }
 
+function setDetailsCardExpanded(expanded) {
+  const toggleBtn = document.getElementById('btnToggleDetailsCard');
+  const bodyEl = document.getElementById('detailsTabsBody');
+  if (!toggleBtn || !bodyEl) return;
+  toggleBtn.setAttribute('aria-expanded', String(expanded));
+  bodyEl.hidden = !expanded;
+}
+
 function switchTab(tabId) {
+  setDetailsCardExpanded(true);
   document.querySelectorAll('.tab-btn').forEach(btn => {
     const active = btn.dataset.tab === tabId;
     btn.classList.toggle('active', active);
@@ -938,7 +947,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (lastSimulation) renderAmortizationTable(lastSimulation.sim);
   });
 
-  // Tabs
+  // Tabs y botón flecha para desplegar / contraer Apartado 4
+  const toggleDetailsCardBtn = document.getElementById('btnToggleDetailsCard');
+  if (toggleDetailsCardBtn) {
+    toggleDetailsCardBtn.addEventListener('click', () => {
+      const expanded = toggleDetailsCardBtn.getAttribute('aria-expanded') === 'true';
+      setDetailsCardExpanded(!expanded);
+    });
+  }
+
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   });
